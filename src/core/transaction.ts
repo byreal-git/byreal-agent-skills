@@ -12,6 +12,8 @@ import { ok, err } from './types.js';
 import type { Result } from './types.js';
 import { ByrealError, transactionError, transactionTimeoutError } from './errors.js';
 
+const CONFIRM_POLL_INTERVAL_MS = 1000;
+
 /**
  * Deserialize a Base64-encoded transaction
  */
@@ -64,30 +66,41 @@ export async function sendAndConfirmTransaction(
       console.error(`[DEBUG] Transaction sent: ${signature}`);
     }
 
-    // Wait for confirmation
+    // Wait for confirmation by polling over HTTP. connection.confirmTransaction()
+    // subscribes over a websocket; some RPCs (e.g. Helius) close it with a non-1000
+    // code once idle, so rpc-websockets reconnects forever and the process never exits.
     const startTime = Date.now();
-    const result = await connection.confirmTransaction(
-      {
-        signature,
-        blockhash: signedTx.message.recentBlockhash,
-        lastValidBlockHeight: (await connection.getLatestBlockhash()).lastValidBlockHeight,
-      },
-      'confirmed'
-    );
+    const { lastValidBlockHeight } = await connection.getLatestBlockhash();
 
-    if (result.value.err) {
-      return err(transactionError(
-        `Transaction confirmed but failed: ${JSON.stringify(result.value.err)}`,
-        signature
-      ));
+    for (;;) {
+      const { value: [status] } = await connection.getSignatureStatuses([signature]);
+
+      if (status?.confirmationStatus === 'confirmed' || status?.confirmationStatus === 'finalized') {
+        if (status.err) {
+          return err(transactionError(
+            `Transaction confirmed but failed: ${JSON.stringify(status.err)}`,
+            signature
+          ));
+        }
+
+        const elapsed = Date.now() - startTime;
+        if (process.env.DEBUG) {
+          console.error(`[DEBUG] Transaction confirmed in ${elapsed}ms`);
+        }
+
+        return ok({ signature, confirmed: true });
+      }
+
+      if (!status && (await connection.getBlockHeight('confirmed')) > lastValidBlockHeight) {
+        return err(transactionError('Transaction expired: block height exceeded', signature));
+      }
+
+      if (Date.now() - startTime >= timeoutMs) {
+        return err(transactionTimeoutError(signature));
+      }
+
+      await new Promise(r => setTimeout(r, CONFIRM_POLL_INTERVAL_MS));
     }
-
-    const elapsed = Date.now() - startTime;
-    if (process.env.DEBUG) {
-      console.error(`[DEBUG] Transaction confirmed in ${elapsed}ms`);
-    }
-
-    return ok({ signature, confirmed: true });
   } catch (e) {
     const message = (e as Error).message || 'Unknown error';
     if (message.includes('timeout') || message.includes('Timeout')) {
