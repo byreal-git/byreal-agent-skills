@@ -94,15 +94,8 @@ interface ApiV3PoolInfo extends ApiSimplePoolInfo {
 }
 
 function toChainPool(chain: ChainSpec, apiPool: ApiSimplePoolInfo): ChainPool {
-  const pool = transformPool(apiPool);
-  // transformPool prices token_a from baseMint, which is mintB when displayReversed;
-  // take each side's own price on this path
-  const priceA = parseFloat(apiPool.mintA?.price || '0');
-  const priceB = parseFloat(apiPool.mintB?.price || '0');
   return {
-    ...pool,
-    token_a: { ...pool.token_a, price_usd: priceA },
-    token_b: { ...pool.token_b, price_usd: priceB },
+    ...transformPool(apiPool),
     created_at: toIsoTime(apiPool.openTime),
     ...chainTag(chain),
   };

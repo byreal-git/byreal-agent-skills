@@ -425,10 +425,10 @@ export function transformPool(apiPool: ApiSimplePoolInfo): Pool {
   const mintA = apiPool.mintA?.mintInfo || {};
   const mintB = apiPool.mintB?.mintInfo || {};
 
-  // 从 baseMint/quoteMint 获取价格，用于计算池子价格
-  const baseMintPrice = parseFloat(apiPool.baseMint?.price || apiPool.mintA?.price || '0');
-  const quoteMintPrice = parseFloat(apiPool.quoteMint?.price || apiPool.mintB?.price || '0');
-  const poolPrice = quoteMintPrice > 0 ? baseMintPrice / quoteMintPrice : 0;
+  // 按 mintA/mintB 各自取价：baseMint/quoteMint 是展示方向，displayReversed 时为 (mintB, mintA)
+  const priceA = parseFloat(apiPool.mintA?.price || '0');
+  const priceB = parseFloat(apiPool.mintB?.price || '0');
+  const poolPrice = priceB > 0 ? priceA / priceB : 0;
 
   // Extract active rewards
   const now = Math.floor(Date.now() / 1000);
@@ -448,7 +448,7 @@ export function transformPool(apiPool: ApiSimplePoolInfo): Pool {
       name: mintA.name || '',
       decimals: mintA.decimals || 0,
       logo_uri: mintA.logoURI || '',
-      price_usd: parseFloat(apiPool.baseMint?.price || apiPool.mintA?.price || '0'),
+      price_usd: priceA,
     },
     token_b: {
       mint: mintB.address || '',
@@ -456,7 +456,7 @@ export function transformPool(apiPool: ApiSimplePoolInfo): Pool {
       name: mintB.name || '',
       decimals: mintB.decimals || 0,
       logo_uri: mintB.logoURI || '',
-      price_usd: parseFloat(apiPool.quoteMint?.price || apiPool.mintB?.price || '0'),
+      price_usd: priceB,
     },
     tvl_usd: parseFloat(apiPool.tvl || '0'),
     volume_24h_usd: parseFloat(apiPool.volumeUsd1d || apiPool.volumeUsd24h || '0'),

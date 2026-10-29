@@ -44,9 +44,10 @@ describe('listPoolsV3', () => {
     if (!res.ok) throw res.error;
     const pool = res.value.pools[0];
     expect(pool).toMatchObject({ chain: 'mantle', chainId: 5000, fee_rate_bps: 200, pair: 'USDC/TV2C' });
-    // displayReversed: the shared transform would price token_a from baseMint (TV2C)
+    // displayReversed: baseMint is TV2C (mintB), but each side keeps its own price
     expect(pool.token_a.price_usd).toBe(1.001);
     expect(pool.token_b.price_usd).toBe(0.000986);
+    expect(pool.current_price).toBeCloseTo(1.001 / 0.000986, 6);
     expect(pool.created_at).toBe(new Date(1791961070 * 1000).toISOString());
   });
 
@@ -65,6 +66,9 @@ describe('getPoolInfoV3', () => {
     expect(get.mock.calls[0][1]).toEqual({ poolAddress: POOL.poolAddress, chain: 5000 });
     if (!res.ok) throw res.error;
     expect(res.value.pool.price_range_24h).toEqual({ low: 1000, high: 1040 });
+    // 1 USDC = ~1015 TV2C, same orientation as the 24h range
+    expect(res.value.pool.current_price).toBeGreaterThan(1000);
+    expect(res.value.pool.current_price).toBeLessThan(1040);
     expect(res.value.rpcState?.tick).toBe(345732);
   });
 });
