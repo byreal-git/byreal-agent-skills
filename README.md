@@ -24,6 +24,7 @@ npm install -g @byreal-io/byreal-cli
 - **Positions** — Open, close, and manage CLMM positions. Claim fees and rewards. Analyze position performance. Copy top farmers' positions with one command.
 - **Wallet** — View address and balances, manage keypairs.
 - **Config** — Configure RPC URL, slippage tolerance, priority fees.
+- **Multi-chain** — Solana by default; Mantle (EVM) with `--chain mantle` (see [Multi-chain: Mantle](#multi-chain-mantle)).
 
 ## Quick Start
 
@@ -75,6 +76,32 @@ All commands support `-o json` for structured output.
 | `wallet balance`          | Show wallet balances                           |
 | `setup`                   | Interactive first-time setup                   |
 | `update check`            | Check for CLI updates                          |
+
+## Multi-chain: Mantle
+
+Byreal also runs on Mantle (EVM). Every command takes the global `--chain mantle`; without it the CLI behaves exactly as before (Solana). A 0x address argument or `--token-id` selects Mantle automatically.
+
+```bash
+# Mantle is not in production yet: use the test environment
+# (Byreal test backend + test contracts deployed on Mantle mainnet — real gas and tokens)
+export BYREAL_ENV=perf
+
+byreal-cli setup --chain mantle                      # import an EVM private key (stored in ~/.config/byreal/evm/)
+byreal-cli --chain mantle wallet balance
+byreal-cli --chain mantle pools list
+byreal-cli --chain mantle swap execute --input-mint <0xUSDC> --output-mint <0xToken> --amount 1 --dry-run
+byreal-cli --chain mantle positions open --pool <0xPool> --price-lower <p> --price-upper <p> --amount-usd 10 --dry-run
+byreal-cli --chain mantle positions close --token-id <id> --confirm
+```
+
+Differences from Solana:
+
+- Positions are identified by **tokenId** (`--token-id`, `--token-ids`) instead of NFT mint addresses.
+- Writes are ordered transactions (exact-amount approvals first, then the main transaction); `--confirm` sends them one by one and waits for each receipt. Gas is paid in MNT.
+- Native MNT is `0x0000000000000000000000000000000000000000` in swaps; pools use WMNT. `--use-native` / `--receive-native` pay or receive the WMNT side as MNT.
+- `--auto-swap` (zap) is Solana-only.
+
+Environment variables: `BYREAL_ENV` (`prod` default, `perf` for Mantle testing), `BYREAL_CHAIN` (default chain), `MANTLE_RPC_URL` (or `config set mantle_rpc_url`).
 
 ## Auto Swap (Zap)
 

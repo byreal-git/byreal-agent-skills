@@ -1,6 +1,6 @@
 ---
 name: byreal-cli
-description: "Byreal DEX (Solana) all-in-one CLI: query pools/tokens/TVL, analyze pool APR & risk, open/close/claim CLMM positions, token swap, wallet & balance management. Use when user mentions Byreal, LP, liquidity, pools, DeFi positions, token swap, or Solana DEX operations."
+description: "Byreal DEX (Solana and Mantle) all-in-one CLI: query pools/tokens/TVL, analyze pool APR & risk, open/close/claim CLMM positions, token swap, wallet & balance management. Use when user mentions Byreal, LP, liquidity, pools, DeFi positions, token swap, Solana DEX operations, or Mantle / MNT / EVM DEX operations (--chain mantle)."
 metadata:
   openclaw:
     homepage: https://github.com/byreal-git/byreal-agent-skills
@@ -9,6 +9,7 @@ metadata:
         - byreal-cli
       config:
         - ~/.config/byreal/keys/
+        - ~/.config/byreal/evm/
     install:
       - kind: node
         package: "@byreal-io/byreal-cli"
@@ -58,7 +59,7 @@ byreal-cli update install
 
 - **Read-only commands** (pool, token, tvl, stats): No wallet required
 - **Write commands** (swap, position open/close/claim): Require wallet setup via `byreal-cli wallet set` or `byreal-cli setup`
-- Private keys are stored locally at `~/.config/byreal/keys/` with strict file permissions (mode 0600)
+- Private keys are stored locally at `~/.config/byreal/keys/` (Solana) and `~/.config/byreal/evm/` (Mantle EVM key) with strict file permissions (mode 0600)
 - The CLI never transmits private keys over the network — keys are only used locally for transaction signing
 - AI agents should **never** ask users to paste private keys in chat; always direct them to run `byreal-cli setup` interactively
 
@@ -71,3 +72,4 @@ byreal-cli update install
 5. **Large amounts (>$1000)** require explicit confirmation
 6. **High slippage (>200 bps)** must warn user
 7. **Check wallet before write ops** — run `wallet address` before any wallet-required command
+8. **Mantle needs `--chain mantle`** — pass it explicitly whenever the user means Mantle; positions are tokenIds (`--token-id`), writes are ordered transactions paid in MNT gas, and `--auto-swap` is Solana-only. See `byreal-cli skill` → "Multi-chain: Mantle"

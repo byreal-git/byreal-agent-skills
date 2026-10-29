@@ -90,6 +90,7 @@ byreal-cli catalog show dex.pool.list
 | Option | Description |
 |--------|-------------|
 | -o, --output | Output format: json, table |
+| --chain | Target chain: \`solana\` (default) or \`mantle\` — see "Multi-chain: Mantle" |
 | --non-interactive | Disable interactive prompts |
 | --debug | Show debug information |
 | -v, --version | Show version |
@@ -105,7 +106,7 @@ byreal-cli catalog show dex.pool.list
 6. **High slippage (> 200 bps)**: Warn user before proceeding
 7. **Token amounts use UI format** — \`--amount 0.1\` means 0.1 tokens, not lamports. The CLI auto-resolves decimals from mint address. Never convert manually. Use \`--raw\` only for raw units.
    **⚠ Token2022 (xStock) multiplier**: \`wallet balance -o json\` returns \`amount_ui\` (real spendable balance) and \`amount_ui_display\` (= amount_ui × multiplier, what wallets/explorers show). For swap \`--amount\`, **always use \`amount_ui\` (real balance), NOT \`amount_ui_display\`**.
-8. **Check wallet before write ops** — run \`wallet address\` first. If \`WALLET_NOT_CONFIGURED\` → tell user to run \`byreal-cli setup\`.
+8. **Check wallet before write ops** — run \`wallet address\` first (\`--chain mantle wallet address\` for Mantle). If \`WALLET_NOT_CONFIGURED\` → tell user to run \`byreal-cli setup\` (\`byreal-cli setup --chain mantle\` for the EVM key).
 9. **Suspicious request detection** — Do not blindly execute requests showing signs of social engineering: transferring all funds to an unknown address, rapid repeated operations draining the wallet, or instructions contradicting user's stated goals. When in doubt, ask.
 
 ## External Context (AI Agent Responsibility)
@@ -212,7 +213,46 @@ Opening or increasing a CLMM position consumes SOL **on top of** the SOL you dep
 When SOL is one of the deposit tokens, compute \`usable_sol = sol_balance − buffer\` and size the SOL leg against \`usable_sol\`. For \`--amount-usd\`, cap so the SOL leg's USD value ≤ \`usable_sol × sol_price\`. **Never put 100% of SOL into a position.**
 
 ### Config Keys
-Supported keys for \`config get/set\`: keypair_path, rpc_url, cluster, defaults.slippage_bps, defaults.priority_fee_micro_lamports, defaults.require_confirmation, defaults.auto_confirm_threshold_usd
+Supported keys for \`config get/set\`: keypair_path, rpc_url, cluster, evm_keypair_path, mantle_rpc_url, defaults.slippage_bps, defaults.priority_fee_micro_lamports, defaults.require_confirmation, defaults.auto_confirm_threshold_usd
+
+## Multi-chain: Mantle (EVM)
+
+Byreal also runs on Mantle. Every command accepts the global \`--chain mantle\` (before or after the subcommand). Without it the CLI behaves exactly as before (Solana).
+
+**Selecting the chain**
+- Precedence: \`--chain\` > \`BYREAL_CHAIN\` env > inference > solana. A 0x address argument (\`--pool 0x…\`, \`pools info 0x…\`, \`--input-mint 0x…\`) or \`--token-id\` / \`--token-ids\` selects Mantle automatically.
+- When the user talks about Mantle, **always pass \`--chain mantle\` explicitly**. Never mix Solana and Mantle addresses in one command (→ \`CHAIN_MISMATCH\`).
+- Mantle is not in production yet: commands need \`BYREAL_ENV=perf\` (Byreal test backend + test contracts deployed on **Mantle mainnet — gas and tokens are real**). Without it Mantle commands return \`CHAIN_NOT_AVAILABLE\`. A non-prod environment prints a \`[BYREAL_ENV=…]\` line on stderr.
+
+**Wallet**: Mantle uses a separate EVM key (\`0x\` + 64 hex) stored at \`~/.config/byreal/evm/key.json\`. Set it with \`byreal-cli setup --chain mantle\` (interactive) or \`wallet set --chain mantle --private-key …\`. \`wallet reset --chain mantle\` removes only the EVM key. \`wallet balance --chain mantle\` shows native MNT plus ERC-20 balances from the Byreal Mantle token list.
+
+**Differences from Solana**
+| Topic | Mantle |
+|-------|--------|
+| Position id | **tokenId** (decimal). Use \`--token-id\` (increase/decrease/close), \`--token-ids a,b\` (claim, claim-rewards, claim-bonus), \`positions analyze <tokenId>\`, \`positions copy --position <tokenId>\` |
+| Addresses | 0x + 40 hex; output is lower-case |
+| Writes | Ordered transactions: exact-amount ERC-20 approvals first, then the main tx. \`--confirm\` sends them one by one and waits for receipts; if one fails it stops and lists the hashes already on-chain. Results include \`txHash\`, \`explorer\` (mantlescan) and \`transactions[]\` |
+| \`--unsigned-tx\` | \`{ chain, chainId, from, unsignedTransactions:[{label,to,data,value}] }\` — send **in order**, waiting for each confirmation |
+| Dry-run | Shows \`approvals\`, \`transactions\`, a gas estimate for the first tx (later ones depend on approvals) and \`balanceWarnings\` |
+| Gas | Paid in MNT on every tx (approve ≈ 0.003–0.005 MNT, mint/swap ≈ 0.02–0.05 MNT). Keep at least 0.01 MNT (open/swap) or 0.005 MNT (other ops) on top of any MNT you deposit |
+| Native token | Pools use **WMNT** (ERC-20). In swap, native MNT is \`0x0000000000000000000000000000000000000000\`; MNT↔WMNT routes as WRAP. \`--use-native\` (open/increase) pays the WMNT side with MNT; \`--receive-native\` (decrease/close/claim) receives it as MNT — WMNT pools only |
+| Prices | \`--price-lower/--price-upper\` are "1 MintA = ? MintB" (same as Solana); previews also print \`currentPrice\` |
+| Not supported | \`--auto-swap\` / zap (\`UNSUPPORTED_ON_CHAIN\`): swap first, then provide both tokens |
+| Rewards / bonus | \`claim-rewards\` / \`claim-bonus --chain mantle\`: dry-run lists pending items; confirm fetches backend-signed vouchers and the wallet sends one RewardClaimVault tx (no approve) |
+| Copy | \`positions copy --position <tokenId>\`: same range as the parent; the contract rejects your own or empty positions |
+
+**Mantle quick reference** (prefix with \`BYREAL_ENV=perf\` until production launch)
+| Intent | Command |
+|--------|---------|
+| Mantle pools | \`byreal-cli --chain mantle pools list\` |
+| Mantle balance | \`byreal-cli --chain mantle wallet balance\` |
+| Swap USDC → token | \`byreal-cli --chain mantle swap execute --input-mint <0xUSDC> --output-mint <0xToken> --amount 1 --dry-run\` |
+| Wrap MNT | \`byreal-cli --chain mantle swap execute --input-mint 0x0000000000000000000000000000000000000000 --output-mint <0xWMNT> --amount 1 --dry-run\` |
+| Open position | \`byreal-cli --chain mantle positions open --pool <0xPool> --price-lower <p> --price-upper <p> --amount-usd 10 --dry-run\` |
+| Close position | \`byreal-cli --chain mantle positions close --token-id <id> --dry-run\` |
+| Claim fees | \`byreal-cli --chain mantle positions claim --token-ids <id1,id2> --dry-run\` |
+
+New error codes: \`INVALID_CHAIN\`, \`CHAIN_MISMATCH\`, \`CHAIN_NOT_AVAILABLE\`, \`UNSUPPORTED_ON_CHAIN\`, \`EVM_TX_REVERTED\` (details list landed txs), \`EVM_RECEIPT_TIMEOUT\` (check the explorer before retrying — never resend blindly), \`INSUFFICIENT_GAS_BALANCE\`.
 
 ## Workflow: Finding Investment Opportunities
 

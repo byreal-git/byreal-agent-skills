@@ -11,6 +11,8 @@ import { TABLE_CHARS, VERSION } from '../../core/constants.js';
 // Capability Registry
 // ============================================
 
+type CatalogChain = 'solana' | 'mantle';
+
 interface Capability {
   id: string;
   name: string;
@@ -19,6 +21,8 @@ interface Capability {
   auth_required: boolean;
   command: string;
   params: CapabilityParam[];
+  /** Chains the capability supports (default: all) */
+  chains?: CatalogChain[];
 }
 
 interface CapabilityParam {
@@ -28,6 +32,36 @@ interface CapabilityParam {
   description: string;
   default?: string;
   enum?: string[];
+  /** Set when the param only applies to some chains */
+  chains?: CatalogChain[];
+}
+
+/** Root options accepted by every command */
+const GLOBAL_PARAMS: CapabilityParam[] = [
+  { name: 'output', type: 'string', required: false, description: 'Output format (-o)', default: 'table', enum: ['json', 'table'] },
+  {
+    name: 'chain',
+    type: 'string',
+    required: false,
+    description: 'Target chain. Default solana; 0x addresses / Mantle tokenIds imply mantle. Mantle currently needs BYREAL_ENV=perf (test contracts on Mantle mainnet).',
+    default: 'solana',
+    enum: ['solana', 'mantle'],
+  },
+];
+
+const CHAIN_NOTES = {
+  solana: { default: true, positionId: 'NFT mint address (--nft-mint / --nft-mints)', nativeToken: 'SOL' },
+  mantle: {
+    environment: 'BYREAL_ENV=perf (Mantle production contracts not deployed yet)',
+    positionId: 'tokenId (--token-id / --token-ids)',
+    nativeToken: 'MNT = 0x0000000000000000000000000000000000000000 in swap; WMNT is the ERC-20 used by pools',
+    writes: 'Ordered transactions (exact approvals first); every tx pays MNT gas',
+    unsupported: ['--auto-swap', '--output-mint'],
+  },
+};
+
+function withChainDefaults(cap: Capability): Capability {
+  return { ...cap, chains: cap.chains ?? ['solana', 'mantle'] };
 }
 
 const CAPABILITIES: Capability[] = [
@@ -207,7 +241,7 @@ const CAPABILITIES: Capability[] = [
     auth_required: true,
     command: 'byreal-cli swap execute',
     params: [
-      { name: 'input-mint', type: 'string', required: true, description: 'Input token mint address' },
+      { name: 'input-mint', type: 'string', required: true, description: 'Input token mint address (Mantle: 0x token; native MNT = 0x0000000000000000000000000000000000000000, MNT<->WMNT routes as WRAP)' },
       { name: 'output-mint', type: 'string', required: true, description: 'Output token mint address' },
       { name: 'amount', type: 'string', required: true, description: 'Amount to swap (UI format, decimals auto-resolved)' },
       { name: 'swap-mode', type: 'string', required: false, description: 'Swap mode', default: 'in', enum: ['in', 'out'] },
@@ -242,9 +276,9 @@ const CAPABILITIES: Capability[] = [
     description: 'Analyze existing position: performance (earned, PnL, net return with formatted USD values), range health, pool context, and unclaimed fees with USD values.',
     category: 'analyze',
     auth_required: true,
-    command: 'byreal-cli positions analyze <nft-mint>',
+    command: 'byreal-cli positions analyze <nft-mint|token-id>',
     params: [
-      { name: 'nft-mint', type: 'string', required: true, description: 'Position NFT mint address' },
+      { name: 'nft-mint', type: 'string', required: true, description: 'Position NFT mint address (Solana) or position tokenId (Mantle)' },
     ],
   },
   {
@@ -263,7 +297,8 @@ const CAPABILITIES: Capability[] = [
       { name: 'amount-usd', type: 'string', required: false, description: 'Investment in USD. Auto-calculates token A/B split. Mutually exclusive with --amount. Not supported with --auto-swap.' },
       { name: 'slippage', type: 'integer', required: false, description: 'Slippage tolerance in basis points' },
       { name: 'raw', type: 'boolean', required: false, description: 'Amount is already in raw (smallest unit) format' },
-      { name: 'auto-swap', type: 'boolean', required: false, description: 'Auto Swap: deposit only --base; backend swaps the optimal portion into the other side' },
+      { name: 'auto-swap', type: 'boolean', required: false, description: 'Auto Swap: deposit only --base; backend swaps the optimal portion into the other side', chains: ['solana'] },
+      { name: 'use-native', type: 'boolean', required: false, description: 'Pay the WMNT side with native MNT (WMNT pools only)', chains: ['mantle'] },
       { name: 'dry-run', type: 'boolean', required: false, description: 'Preview the position without opening' },
       { name: 'confirm', type: 'boolean', required: false, description: 'Open the position' },
       { name: 'unsigned-tx', type: 'boolean', required: false, description: 'Output unsigned transaction as JSON (no signing)' },
@@ -278,13 +313,15 @@ const CAPABILITIES: Capability[] = [
     auth_required: true,
     command: 'byreal-cli positions increase',
     params: [
-      { name: 'nft-mint', type: 'string', required: true, description: 'Position NFT mint address' },
+      { name: 'nft-mint', type: 'string', required: false, description: 'Position NFT mint address (required on Solana)', chains: ['solana'] },
+      { name: 'token-id', type: 'string', required: false, description: 'Position tokenId (required on Mantle; implies --chain mantle)', chains: ['mantle'] },
       { name: 'base', type: 'string', required: false, description: 'Base token (required with --amount or --auto-swap)', enum: ['MintA', 'MintB'] },
       { name: 'amount', type: 'string', required: false, description: 'Amount of base token to add (UI format). Mutually exclusive with --amount-usd.' },
       { name: 'amount-usd', type: 'string', required: false, description: 'Investment in USD. Auto-calculates token A/B split. Mutually exclusive with --amount. Not supported with --auto-swap.' },
       { name: 'slippage', type: 'integer', required: false, description: 'Slippage tolerance in basis points' },
       { name: 'raw', type: 'boolean', required: false, description: 'Amount is already in raw (smallest unit) format' },
-      { name: 'auto-swap', type: 'boolean', required: false, description: 'Auto Swap: deposit only --base; backend swaps the optimal portion into the other side' },
+      { name: 'auto-swap', type: 'boolean', required: false, description: 'Auto Swap: deposit only --base; backend swaps the optimal portion into the other side', chains: ['solana'] },
+      { name: 'use-native', type: 'boolean', required: false, description: 'Pay the WMNT side with native MNT (WMNT pools only)', chains: ['mantle'] },
       { name: 'dry-run', type: 'boolean', required: false, description: 'Preview without executing' },
       { name: 'confirm', type: 'boolean', required: false, description: 'Execute the increase' },
       { name: 'unsigned-tx', type: 'boolean', required: false, description: 'Output unsigned transaction as JSON (no signing)' },
@@ -299,12 +336,14 @@ const CAPABILITIES: Capability[] = [
     auth_required: true,
     command: 'byreal-cli positions decrease',
     params: [
-      { name: 'nft-mint', type: 'string', required: true, description: 'Position NFT mint address' },
+      { name: 'nft-mint', type: 'string', required: false, description: 'Position NFT mint address (required on Solana)', chains: ['solana'] },
+      { name: 'token-id', type: 'string', required: false, description: 'Position tokenId (required on Mantle; implies --chain mantle)', chains: ['mantle'] },
       { name: 'percentage', type: 'string', required: false, description: 'Percentage of liquidity to remove (1-100). Mutually exclusive with --amount-usd.' },
       { name: 'amount-usd', type: 'string', required: false, description: 'USD amount of liquidity to remove. Auto-calculates percentage. Mutually exclusive with --percentage. Not supported with --auto-swap.' },
       { name: 'slippage', type: 'integer', required: false, description: 'Slippage tolerance in basis points' },
-      { name: 'auto-swap', type: 'boolean', required: false, description: 'Auto Swap: collapse withdrawn token A + B into a single output token' },
-      { name: 'output-mint', type: 'string', required: false, description: 'With --auto-swap: target token mint to receive (must be one of the pool tokens)' },
+      { name: 'auto-swap', type: 'boolean', required: false, description: 'Auto Swap: collapse withdrawn token A + B into a single output token', chains: ['solana'] },
+      { name: 'output-mint', type: 'string', required: false, description: 'With --auto-swap: target token mint to receive (must be one of the pool tokens)', chains: ['solana'] },
+      { name: 'receive-native', type: 'boolean', required: false, description: 'Receive the WMNT side as native MNT', chains: ['mantle'] },
       { name: 'dry-run', type: 'boolean', required: false, description: 'Preview without executing' },
       { name: 'confirm', type: 'boolean', required: false, description: 'Execute the decrease' },
       { name: 'unsigned-tx', type: 'boolean', required: false, description: 'Output unsigned transaction as JSON (no signing)' },
@@ -319,10 +358,12 @@ const CAPABILITIES: Capability[] = [
     auth_required: true,
     command: 'byreal-cli positions close',
     params: [
-      { name: 'nft-mint', type: 'string', required: true, description: 'Position NFT mint address' },
+      { name: 'nft-mint', type: 'string', required: false, description: 'Position NFT mint address (required on Solana)', chains: ['solana'] },
+      { name: 'token-id', type: 'string', required: false, description: 'Position tokenId (required on Mantle; implies --chain mantle)', chains: ['mantle'] },
       { name: 'slippage', type: 'integer', required: false, description: 'Slippage tolerance in basis points' },
-      { name: 'auto-swap', type: 'boolean', required: false, description: 'Auto Swap: collapse withdrawn token A + B into a single output token' },
-      { name: 'output-mint', type: 'string', required: false, description: 'With --auto-swap: target token mint to receive (must be one of the pool tokens)' },
+      { name: 'auto-swap', type: 'boolean', required: false, description: 'Auto Swap: collapse withdrawn token A + B into a single output token', chains: ['solana'] },
+      { name: 'output-mint', type: 'string', required: false, description: 'With --auto-swap: target token mint to receive (must be one of the pool tokens)', chains: ['solana'] },
+      { name: 'receive-native', type: 'boolean', required: false, description: 'Receive the WMNT side as native MNT', chains: ['mantle'] },
       { name: 'dry-run', type: 'boolean', required: false, description: 'Preview the close without executing' },
       { name: 'confirm', type: 'boolean', required: false, description: 'Close the position' },
       { name: 'unsigned-tx', type: 'boolean', required: false, description: 'Output unsigned transaction as JSON (no signing)' },
@@ -337,7 +378,9 @@ const CAPABILITIES: Capability[] = [
     auth_required: true,
     command: 'byreal-cli positions claim',
     params: [
-      { name: 'nft-mints', type: 'string', required: true, description: 'Comma-separated NFT mint addresses (from positions list)' },
+      { name: 'nft-mints', type: 'string', required: false, description: 'Comma-separated NFT mint addresses from positions list (required on Solana)', chains: ['solana'] },
+      { name: 'token-ids', type: 'string', required: false, description: 'Comma-separated position tokenIds (required on Mantle; implies --chain mantle). Multiple positions are claimed in one NPM multicall.', chains: ['mantle'] },
+      { name: 'receive-native', type: 'boolean', required: false, description: 'Receive the WMNT side as native MNT', chains: ['mantle'] },
       { name: 'dry-run', type: 'boolean', required: false, description: 'Preview the claim without executing' },
       { name: 'confirm', type: 'boolean', required: false, description: 'Execute the claim' },
       { name: 'unsigned-tx', type: 'boolean', required: false, description: 'Output unsigned transaction(s) as JSON (no signing)' },
@@ -353,6 +396,7 @@ const CAPABILITIES: Capability[] = [
     command: 'byreal-cli positions claim-rewards',
     params: [
       { name: 'dry-run', type: 'boolean', required: false, description: 'Preview unclaimed rewards without claiming' },
+      { name: 'token-ids', type: 'string', required: false, description: 'Limit to these position tokenIds (comma-separated)', chains: ['mantle'] },
       { name: 'confirm', type: 'boolean', required: false, description: 'Claim the rewards' },
       { name: 'unsigned-tx', type: 'boolean', required: false, description: 'Output unsigned transaction(s) as JSON (no signing)' },
       { name: 'wallet-address', type: 'string', required: false, description: 'Wallet public key address (for --unsigned-tx without local keypair)' },
@@ -367,6 +411,7 @@ const CAPABILITIES: Capability[] = [
     command: 'byreal-cli positions claim-bonus',
     params: [
       { name: 'dry-run', type: 'boolean', required: false, description: 'Preview claimable bonus without claiming' },
+      { name: 'token-ids', type: 'string', required: false, description: 'Limit to these position tokenIds (comma-separated)', chains: ['mantle'] },
       { name: 'confirm', type: 'boolean', required: false, description: 'Claim the bonus' },
       { name: 'unsigned-tx', type: 'boolean', required: false, description: 'Output unsigned transaction(s) as JSON (no signing)' },
       { name: 'wallet-address', type: 'string', required: false, description: 'Wallet public key address (for --unsigned-tx without local keypair)' },
@@ -396,7 +441,7 @@ const CAPABILITIES: Capability[] = [
     auth_required: true,
     command: 'byreal-cli positions copy',
     params: [
-      { name: 'position', type: 'string', required: true, description: 'Position PDA address to copy (from top-positions output)' },
+      { name: 'position', type: 'string', required: true, description: 'Position to copy (from top-positions output): PDA address on Solana, tokenId on Mantle' },
       { name: 'amount-usd', type: 'string', required: true, description: 'Investment amount in USD' },
       { name: 'slippage', type: 'integer', required: false, description: 'Slippage tolerance in basis points' },
       { name: 'dry-run', type: 'boolean', required: false, description: 'Preview the copy without executing' },
@@ -474,6 +519,7 @@ function outputCapabilityDetail(cap: Capability): void {
   console.log(`${cap.description}\n`);
   console.log(chalk.white(`Category: ${cap.category}`));
   console.log(chalk.white(`Auth Required: ${cap.auth_required ? 'Yes' : 'No'}`));
+  console.log(chalk.white(`Chains: ${(cap.chains ?? ['solana', 'mantle']).join(', ')}`));
   console.log(chalk.white(`\nCommand: ${chalk.green(cap.command)}`));
 
   if (cap.params.length > 0) {
@@ -489,7 +535,7 @@ function outputCapabilityDetail(cap: Capability): void {
         param.type,
         param.required ? chalk.yellow('Yes') : 'No',
         param.default || '-',
-        param.description,
+        param.chains ? `[${param.chains.join('/')}] ${param.description}` : param.description,
       ]);
     }
 
@@ -533,7 +579,7 @@ export function createCatalogCommand(): Command {
         console.log(JSON.stringify({
           success: true,
           meta: { timestamp: new Date().toISOString(), version: VERSION },
-          data: { capabilities: results, total: results.length },
+          data: { capabilities: results.map(withChainDefaults), total: results.length },
         }, null, 2));
       } else {
         if (results.length === 0) {
@@ -577,7 +623,7 @@ export function createCatalogCommand(): Command {
         console.log(JSON.stringify({
           success: true,
           meta: { timestamp: new Date().toISOString(), version: VERSION },
-          data: cap,
+          data: withChainDefaults(cap),
         }, null, 2));
       } else {
         outputCapabilityDetail(cap);
@@ -595,7 +641,12 @@ export function createCatalogCommand(): Command {
         console.log(JSON.stringify({
           success: true,
           meta: { timestamp: new Date().toISOString(), version: VERSION },
-          data: { capabilities: CAPABILITIES, total: CAPABILITIES.length },
+          data: {
+            capabilities: CAPABILITIES.map(withChainDefaults),
+            total: CAPABILITIES.length,
+            global_params: GLOBAL_PARAMS,
+            chains: CHAIN_NOTES,
+          },
         }, null, 2));
       } else {
         console.log(chalk.cyan(`\nAvailable Capabilities (${CAPABILITIES.length}):\n`));
