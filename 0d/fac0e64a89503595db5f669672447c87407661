@@ -1,0 +1,36 @@
+src/api/v3.ts
+  s_1debabdab73a31::t_0655253c4cd187 97-101,103-105
+  s_1debabdab73a31::t_35a69d0abee7a8 63,69-72,484-564,707
+src/cli/commands/positions.ts
+  s_1debabdab73a31::t_38b3b907aab021 51-52,394,399-405,901-902,922,926-939,1414-1415,1428,1432-1445,1854-1855,1863,1867-1880,2139,2141,2143,2148,2152-2165,2886,2890-2895,3224-3230
+  s_1debabdab73a31::t_d21e054f9dcadd 398
+src/core/constants.ts
+  s_1debabdab73a31::t_35a69d0abee7a8 84
+src/cli/commands/mantle/common.ts
+  s_1debabdab73a31::t_0f7ab9160b7841 1-305
+src/cli/commands/mantle/positions.ts
+  s_1debabdab73a31::t_0655253c4cd187 99-103
+  s_1debabdab73a31::t_1b1fc946549678 1-79,82-98,105-228,230-236,238,240-281,285-327,331-405,407-721,723-769,771-877,879-975
+  s_1debabdab73a31::t_a9d71262f9628d 80-81,104,229,237,239,282-284,328-330,406,722,770,878
+src/cli/chain.ts
+  s_1debabdab73a31::t_38b3b907aab021 9,12,75-94,96
+  s_1debabdab73a31::t_ea8177a237f554 95
+src/evm/errors.ts
+  s_1debabdab73a31::t_1eb22a73966420 110-123,135-147,181,185,187,195
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.2-bit.2+419f699",
+  "base_commit_sha": "0dfac0e64a89503595db5f669672447c87407661",
+  "prompts": {},
+  "sessions": {
+    "s_1debabdab73a31": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d14ed78e-0fbf-4609-826b-caa97d2c6b74",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "er.wang <er.wang@lunarax.io>"
+    }
+  }
+}
