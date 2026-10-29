@@ -1,0 +1,47 @@
+src/cli/commands/mantle/wallet.ts
+  s_1debabdab73a31::t_62af3d28b9cb6e 1-157
+src/cli/commands/wallet.ts
+  s_1debabdab73a31::t_9c0b01a4bdbbc6 35-37,76,78-82,104,107-111,280-281,283-289,344,346-350,382,384,404-407
+  s_1debabdab73a31::t_8d629f023f9597 408
+src/core/chain.ts
+  s_1debabdab73a31::t_53d8fdafe0a39f 90,110,112
+src/cli/output/mantle-formatters.ts
+  s_1debabdab73a31::t_37481b4f1daba7 1-129
+src/cli/commands/tokens.ts
+  s_1debabdab73a31::t_50659705f97819 15,79-83
+src/cli/commands/overview.ts
+  s_1debabdab73a31::t_50659705f97819 13,46-50
+src/cli/commands/setup.ts
+  s_1debabdab73a31::t_9c0b01a4bdbbc6 23-24,101-135,142,154-158
+  s_1debabdab73a31::t_1a62dcd1658be3 159
+src/auth/evm-key.ts
+  s_1debabdab73a31::t_0508e2c7ba2c4d 54,56,64
+src/cli/commands/pools.ts
+  s_1debabdab73a31::t_50659705f97819 27,497-501,511-515,533-537
+src/cli/output/formatters.ts
+  s_1debabdab73a31::t_82ecdd1de3b3d8 73,114,1006
+src/cli/commands/positions.ts
+  s_1debabdab73a31::t_50659705f97819 51,80-84,3064-3068
+src/cli/chain.ts
+  s_1debabdab73a31::t_53d8fdafe0a39f 25,28
+src/evm/tokens.ts
+  s_1debabdab73a31::t_5e56eb9074641f 1-172
+src/cli/commands/mantle/read.ts
+  s_1debabdab73a31::t_b959426fb4defd 1-333
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.2-bit.2+419f699",
+  "base_commit_sha": "a0b70033b156794443091f73a5df94aeab4caa2a",
+  "prompts": {},
+  "sessions": {
+    "s_1debabdab73a31": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d14ed78e-0fbf-4609-826b-caa97d2c6b74",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "er.wang <er.wang@lunarax.io>"
+    }
+  }
+}
