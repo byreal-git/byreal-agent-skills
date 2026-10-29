@@ -2404,9 +2404,18 @@ function createPositionsClaimRewardsCommand(): Command {
     .option("--confirm", "Claim the rewards")
     .option("--unsigned-tx", "Output unsigned transaction(s) as JSON (no signing)")
     .option("--wallet-address <address>", "Wallet public key address (for --unsigned-tx without local keypair)")
+    .option("--token-ids <ids>", "Mantle only: limit to these position tokenIds (comma-separated)")
     .action(async (options, cmdObj: Command) => {
       const globalOptions = cmdObj.optsWithGlobals() as GlobalOptions;
       const format = globalOptions.output;
+      const ctx = requireChainContext(withTokenIdInference(globalOptions, !!options.tokenIds), [options.walletAddress]);
+      if (ctx.chain.family === "evm") {
+        const mode = resolveExecutionMode(options);
+        requireExecutionMode(mode, "positions claim-rewards");
+        const { mantleClaimRewards } = await import("./mantle/rewards.js");
+        return mantleClaimRewards(ctx, "reward", options, mode, format);
+      }
+      rejectMantleOnlyOptions(options, [["tokenIds", "--token-ids"]], format);
       const startTime = Date.now();
 
       const mode = resolveExecutionMode(options);
@@ -2648,9 +2657,18 @@ function createPositionsClaimBonusCommand(): Command {
     .option("--confirm", "Claim the bonus")
     .option("--unsigned-tx", "Output unsigned transaction(s) as JSON (no signing)")
     .option("--wallet-address <address>", "Wallet public key address (for --unsigned-tx without local keypair)")
+    .option("--token-ids <ids>", "Mantle only: limit to these position tokenIds (comma-separated)")
     .action(async (options, cmdObj: Command) => {
       const globalOptions = cmdObj.optsWithGlobals() as GlobalOptions;
       const format = globalOptions.output;
+      const ctx = requireChainContext(withTokenIdInference(globalOptions, !!options.tokenIds), [options.walletAddress]);
+      if (ctx.chain.family === "evm") {
+        const mode = resolveExecutionMode(options);
+        requireExecutionMode(mode, "positions claim-bonus");
+        const { mantleClaimRewards } = await import("./mantle/rewards.js");
+        return mantleClaimRewards(ctx, "bonus", options, mode, format);
+      }
+      rejectMantleOnlyOptions(options, [["tokenIds", "--token-ids"]], format);
       const startTime = Date.now();
 
       const mode = resolveExecutionMode(options);

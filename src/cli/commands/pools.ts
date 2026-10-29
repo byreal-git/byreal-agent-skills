@@ -249,6 +249,11 @@ function createPoolsAnalyzeCommand(): Command {
     .action(async (poolId: string, options: { amount?: string; ranges: string }, cmd: Command) => {
       const globalOptions = cmd.optsWithGlobals();
       const format: OutputFormat = globalOptions.output || 'table';
+      const ctx = requireChainContext(globalOptions, [poolId]);
+      if (ctx.chain.family === 'evm') {
+        const { mantlePoolAnalyze } = await import('./mantle/analyze.js');
+        return mantlePoolAnalyze(ctx, poolId, options, format);
+      }
       const startTime = Date.now();
       const rangePercents = options.ranges.split(',').map((s: string) => parseInt(s.trim(), 10)).filter((n: number) => !isNaN(n));
 

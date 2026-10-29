@@ -88,8 +88,8 @@ async function requestQuote(request: RouterV2EvmSwapRequest): Promise<RouterV2Sw
   return result.value;
 }
 
-/** Collect every `recipient` the router call would pay out to */
-function routerRecipients(data: Hex): string[] {
+/** Collect every `recipient` the router call would pay out to (exported for tests) */
+export function routerRecipients(data: Hex): string[] {
   const recipients: string[] = [];
   const visit = (calldata: Hex, depth: number) => {
     if (depth > 3) throw swapError('Router calldata nests too deep');
@@ -120,8 +120,8 @@ function routerRecipients(data: Hex): string[] {
   return recipients;
 }
 
-/** Safety checks on a Router V2 quote before signing its calldata */
-function checkQuote(
+/** Safety checks on a Router V2 quote before signing its calldata (exported for tests) */
+export function checkQuote(
   ctx: ChainContext,
   request: RouterV2EvmSwapRequest,
   quote: RouterV2SwapResult,
