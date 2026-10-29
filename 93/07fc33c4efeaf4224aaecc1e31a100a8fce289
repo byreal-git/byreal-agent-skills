@@ -1,0 +1,37 @@
+src/cli/commands/pools.ts
+  s_1debabdab73a31::t_3b719abfa4c277 252-256
+tests/multichain/executor.test.ts
+  s_1debabdab73a31::t_f547d667e003aa 1-122
+tests/multichain/chain.test.ts
+  s_1debabdab73a31::t_85244913a52017 1-82
+tests/multichain/v3.test.ts
+  s_1debabdab73a31::t_a448042400399f 1-6,8-100
+  s_1debabdab73a31::t_a0626ef42a6ba8 7
+src/cli/commands/mantle/rewards.ts
+  s_1debabdab73a31::t_4d2039c1022fac 1-20,22-245
+  s_1debabdab73a31::t_815fa5f2b79797 21
+src/cli/commands/mantle/swap.ts
+  s_1debabdab73a31::t_8c82197bd6748b 91-92,123-124
+src/cli/commands/positions.ts
+  s_1debabdab73a31::t_34b25deb97bb98 2407,2411-2418,2660,2664-2671
+src/cli/commands/mantle/analyze.ts
+  s_1debabdab73a31::t_6bd929621047d2 1-248
+tests/multichain/safety.test.ts
+  s_1debabdab73a31::t_bedad0a1774d0e 1-182
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.2-bit.2+419f699",
+  "base_commit_sha": "9307fc33c4efeaf4224aaecc1e31a100a8fce289",
+  "prompts": {},
+  "sessions": {
+    "s_1debabdab73a31": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d14ed78e-0fbf-4609-826b-caa97d2c6b74",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "er.wang <er.wang@lunarax.io>"
+    }
+  }
+}
