@@ -1,0 +1,28 @@
+src/api/v3.ts
+  s_4abd7300c29f6e::t_42bc0fca48afaf 98
+tests/api/pools.test.ts
+  s_4abd7300c29f6e::t_7828913a7b6351 70
+  s_4abd7300c29f6e::t_c8ad623155761c 107
+  s_4abd7300c29f6e::t_0be4e5ae56a5ff 1-69,71-106,108-109
+tests/multichain/v3.test.ts
+  s_4abd7300c29f6e::t_8095588d5592a1 69-71
+  s_4abd7300c29f6e::t_61969f1ead5978 47,50
+src/api/endpoints.ts
+  s_4abd7300c29f6e::t_42bc0fca48afaf 428-431,451,459
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.2-bit.2+419f699",
+  "base_commit_sha": "ecabad42b7f88954502092e0607efd2e11b0cf8c",
+  "prompts": {},
+  "sessions": {
+    "s_4abd7300c29f6e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9bba0977-0bc0-4035-9aa2-ae9579ae6077",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "er.wang <er.wang@lunarax.io>"
+    }
+  }
+}
