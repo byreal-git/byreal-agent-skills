@@ -764,14 +764,22 @@ export async function mantleClaimFees(ctx: ChainContext, options: MantleClaimOpt
     const perPosition = [];
     const sdkTxs: IUnsignedTx[] = [];
     const tokenMeta = new Map<string, EvmTokenMeta>();
-    for (const tokenId of tokenIds) {
+    for (const [i, tokenId] of tokenIds.entries()) {
       const { positionState, pc } = await loadPosition(ctx, tokenId);
       pc.tokenMeta.forEach((v, k) => tokenMeta.set(k, v));
+      // Dry-run on someone else's position: simulate collect as the real owner
+      // (the signer's staticcall would revert); the owner warning is shown instead
+      const owner = owners[i];
+      const pendingFees =
+        mode === 'dry-run' && owner && owner !== signer.address.toLowerCase()
+          ? await sdk.getPendingFees({ tokenId, owner: owner as Address })
+          : undefined;
       const built = await sdk.collectFees({
         userAddress: signer.address,
         tokenId,
         receiveNative: !!options.receiveNative,
         positionState,
+        pendingFees,
       });
       sdkTxs.push(built.main);
       perPosition.push({ tokenId: tokenId.toString(), poolAddress: pc.poolAddress, ...amountsPreview(pc, built.meta.amount0, built.meta.amount1) });

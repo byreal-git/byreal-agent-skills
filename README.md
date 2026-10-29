@@ -101,7 +101,9 @@ Differences from Solana:
 - Native MNT is `0x0000000000000000000000000000000000000000` in swaps; pools use WMNT. `--use-native` / `--receive-native` pay or receive the WMNT side as MNT.
 - `--auto-swap` (zap) is Solana-only.
 
-Environment variables: `BYREAL_ENV` (`prod` default, `perf` for Mantle testing), `BYREAL_CHAIN` (default chain), `MANTLE_RPC_URL` (or `config set mantle_rpc_url`).
+Environment variables: `BYREAL_ENV` (`prod` default, `perf` for Mantle testing), `BYREAL_CHAIN` (default chain), `MANTLE_RPC_URL` (or `config set mantle_rpc_url`), `MANTLE_RPC_RPS` (or `config set mantle_rpc_rps`).
+
+The public Mantle RPC (`https://rpc.mantle.xyz`) rate-limits `eth_call` to about 15 requests per second per IP. The CLI throttles itself and retries rate-limited requests automatically; for heavy or parallel use, configure a dedicated RPC.
 
 ## Auto Swap (Zap)
 

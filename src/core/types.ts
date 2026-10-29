@@ -277,6 +277,8 @@ export interface ByrealConfig {
   evm_keypair_path?: string;
   /** Mantle RPC override (default: the EVM SDK deployment RPC) */
   mantle_rpc_url?: string;
+  /** Mantle RPC request rate cap per second (0 = no throttling; default depends on the RPC) */
+  mantle_rpc_rps?: number;
 }
 
 // ============================================

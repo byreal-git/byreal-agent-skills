@@ -213,7 +213,7 @@ Opening or increasing a CLMM position consumes SOL **on top of** the SOL you dep
 When SOL is one of the deposit tokens, compute \`usable_sol = sol_balance − buffer\` and size the SOL leg against \`usable_sol\`. For \`--amount-usd\`, cap so the SOL leg's USD value ≤ \`usable_sol × sol_price\`. **Never put 100% of SOL into a position.**
 
 ### Config Keys
-Supported keys for \`config get/set\`: keypair_path, rpc_url, cluster, evm_keypair_path, mantle_rpc_url, defaults.slippage_bps, defaults.priority_fee_micro_lamports, defaults.require_confirmation, defaults.auto_confirm_threshold_usd
+Supported keys for \`config get/set\`: keypair_path, rpc_url, cluster, evm_keypair_path, mantle_rpc_url, mantle_rpc_rps, defaults.slippage_bps, defaults.priority_fee_micro_lamports, defaults.require_confirmation, defaults.auto_confirm_threshold_usd
 
 ## Multi-chain: Mantle (EVM)
 
@@ -223,6 +223,8 @@ Byreal also runs on Mantle. Every command accepts the global \`--chain mantle\` 
 - Precedence: \`--chain\` > \`BYREAL_CHAIN\` env > inference > solana. A 0x address argument (\`--pool 0x…\`, \`pools info 0x…\`, \`--input-mint 0x…\`) or \`--token-id\` / \`--token-ids\` selects Mantle automatically.
 - When the user talks about Mantle, **always pass \`--chain mantle\` explicitly**. Never mix Solana and Mantle addresses in one command (→ \`CHAIN_MISMATCH\`).
 - Mantle is not in production yet: commands need \`BYREAL_ENV=perf\` (Byreal test backend + test contracts deployed on **Mantle mainnet — gas and tokens are real**). Without it Mantle commands return \`CHAIN_NOT_AVAILABLE\`. A non-prod environment prints a \`[BYREAL_ENV=…]\` line on stderr.
+
+**RPC**: the public Mantle RPC allows ~15 \`eth_call\`/s per IP (HTTP 429 above that). The CLI throttles itself (≤12 eth_call/s) and retries rate-limited requests after the 1s window, so commands slow down instead of failing. Parallel CLI processes share the IP budget — prefer running Mantle commands sequentially, or set a dedicated RPC with \`config set mantle_rpc_url <url>\` (\`config set mantle_rpc_rps <n>\` tunes the cap; 0 disables it).
 
 **Wallet**: Mantle uses a separate EVM key (\`0x\` + 64 hex) stored at \`~/.config/byreal/evm/key.json\`. Set it with \`byreal-cli setup --chain mantle\` (interactive) or \`wallet set --chain mantle --private-key …\`. \`wallet reset --chain mantle\` removes only the EVM key. \`wallet balance --chain mantle\` shows native MNT plus ERC-20 balances from the Byreal Mantle token list.
 

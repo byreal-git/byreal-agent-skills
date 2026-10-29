@@ -97,6 +97,7 @@ const VALID_KEYS = new Set([
   'cluster',
   'evm_keypair_path',
   'mantle_rpc_url',
+  'mantle_rpc_rps',
   'defaults.priority_fee_micro_lamports',
   'defaults.slippage_bps',
   'defaults.require_confirmation',
@@ -180,6 +181,13 @@ function validateConfigValue(key: string, value: string): Result<unknown, Byreal
       const num = Number(value);
       if (isNaN(num) || num < 0 || !Number.isInteger(num)) {
         return err(validationError('priority_fee_micro_lamports must be a non-negative integer', 'priority_fee_micro_lamports'));
+      }
+      return ok(num);
+    }
+    case 'mantle_rpc_rps': {
+      const num = Number(value);
+      if (value.trim() === '' || isNaN(num) || num < 0) {
+        return err(validationError('mantle_rpc_rps must be a non-negative number (0 disables throttling)', 'mantle_rpc_rps'));
       }
       return ok(num);
     }

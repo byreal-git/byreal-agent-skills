@@ -209,7 +209,7 @@ const CAPABILITIES: Capability[] = [
     auth_required: false,
     command: 'byreal-cli config get <key>',
     params: [
-      { name: 'key', type: 'string', required: true, description: 'Config key (e.g., rpc_url, defaults.slippage_bps)' },
+      { name: 'key', type: 'string', required: true, description: 'Config key (e.g., rpc_url, defaults.slippage_bps, mantle_rpc_url, mantle_rpc_rps)' },
     ],
   },
   {
@@ -220,7 +220,7 @@ const CAPABILITIES: Capability[] = [
     auth_required: false,
     command: 'byreal-cli config set <key> <value>',
     params: [
-      { name: 'key', type: 'string', required: true, description: 'Config key (e.g., rpc_url, defaults.slippage_bps)' },
+      { name: 'key', type: 'string', required: true, description: 'Config key (e.g., rpc_url, defaults.slippage_bps, mantle_rpc_url, mantle_rpc_rps)' },
       { name: 'value', type: 'string', required: true, description: 'Value to set' },
     ],
   },
