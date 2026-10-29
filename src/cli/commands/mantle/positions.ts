@@ -106,7 +106,21 @@ async function loadPoolContext(ctx: ChainContext, poolAddress: string): Promise<
 
 async function loadPosition(ctx: ChainContext, tokenId: bigint): Promise<{ positionState: IPositionStateRaw; pc: PoolContext }> {
   const sdk = getEvmSdk(ctx);
-  const positionState = await sdk.chain.getRawPositionInfo(tokenId);
+  let positionState: IPositionStateRaw;
+  try {
+    positionState = await sdk.chain.getRawPositionInfo(tokenId);
+  } catch (e) {
+    if (/Invalid token ID/i.test(String((e as Error)?.message))) {
+      throw new ByrealError({
+        code: ErrorCodes.POSITION_NOT_FOUND,
+        type: 'BUSINESS',
+        message: `Position #${tokenId} does not exist on ${ctx.env.mantle?.label ?? 'this deployment'} (closed/burned or never minted)`,
+        details: { tokenId: tokenId.toString() },
+        retryable: false,
+      });
+    }
+    throw e;
+  }
   const poolAddress = await sdk.chain.getPoolAddressByPosition(positionState);
   return { positionState, pc: await loadPoolContext(ctx, poolAddress) };
 }

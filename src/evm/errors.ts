@@ -121,6 +121,17 @@ function rpcReason(text: string): string {
   return hit ? hit[0] : 'request failed';
 }
 
+/** "USDC（0x…） 余额不足：本次需要 1.5，钱包只有 0.2。" → English */
+function translateInsufficient(sdkMessage: string): string {
+  const m = sdkMessage.match(/^(.+?)\s*余额不足：本次需要\s*([\d.]+)，钱包只有\s*([\d.]+)/);
+  if (!m) return `Insufficient token balance: ${sdkMessage}`;
+  const token = m[1]
+    .replace(/原生币（代替 (\S+) 支付，另需留出 gas）/, 'native MNT (paying for $1; keep extra MNT for gas)')
+    .replace(/（/g, ' (')
+    .replace(/）/g, ')');
+  return `Insufficient balance: ${token} needs ${m[2]}, wallet has ${m[3]}`;
+}
+
 /** Map an SDK / viem / RPC failure to a ByrealError */
 export function toEvmError(e: unknown, completed: SentEvmTx[] = []): ByrealError {
   if (e instanceof ByrealError) return e;
@@ -149,7 +160,7 @@ export function toEvmError(e: unknown, completed: SentEvmTx[] = []): ByrealError
     return new ByrealError({
       code: insufficient ? ErrorCodes.INSUFFICIENT_BALANCE : ErrorCodes.SDK_ERROR,
       type: insufficient ? 'BUSINESS' : 'SYSTEM',
-      message: insufficient ? `Insufficient token balance: ${sdkMessage}` : `EVM SDK error: ${sdkMessage}`,
+      message: insufficient ? translateInsufficient(sdkMessage) : `EVM SDK error: ${sdkMessage}`,
       details: { ...details, sdkMessage },
       retryable: false,
     });

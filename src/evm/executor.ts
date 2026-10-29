@@ -141,8 +141,12 @@ export async function executeEvmTxs(params: {
   account: PrivateKeyAccount;
   txs: EvmTx[];
   log?: (message: string) => void;
+  /** Progress numbering when one flow runs in several batches (e.g. swap: approve, re-quote, swap) */
+  progress?: { offset: number; total: number };
 }): Promise<EvmExecutionResult> {
   const { ctx, account, txs, log = (m) => console.error(m) } = params;
+  const offset = params.progress?.offset ?? 0;
+  const shownTotal = params.progress?.total ?? txs.length;
   const publicClient = getPublicClient(ctx);
   const walletClient = getWalletClient(ctx, account);
   const symbol = ctx.chain.nativeSymbol;
@@ -204,7 +208,7 @@ export async function executeEvmTxs(params: {
     }
 
     const sent: SentEvmTx = { label: tx.label, hash, explorer: ctx.chain.explorerTxUrl(hash) };
-    log(`  [${step}/${total}] ${tx.label}: ${hash}`);
+    log(`  [${offset + step}/${shownTotal}] ${tx.label}: ${hash}`);
 
     let receipt: TransactionReceipt;
     try {

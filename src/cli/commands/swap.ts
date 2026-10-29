@@ -24,6 +24,7 @@ import {
 } from '../../core/transaction.js';
 import { transactionError } from '../../core/errors.js';
 import { trackSwapEvent } from '../../core/telemetry.js';
+import { requireChainContext } from '../chain.js';
 import {
   outputJson,
   outputErrorJson,
@@ -70,7 +71,7 @@ async function resolveUiAmounts(quote: { inAmount: string; outAmount: string; in
 function createSwapExecuteCommand(): Command {
   return new Command('execute')
     .description('Preview or execute a swap transaction')
-    .requiredOption('--input-mint <address>', 'Input token mint address')
+    .requiredOption('--input-mint <address>', 'Input token mint address (Mantle: 0x token, native MNT = 0x0000000000000000000000000000000000000000)')
     .requiredOption('--output-mint <address>', 'Output token mint address')
     .requiredOption('--amount <amount>', 'Amount to swap (UI amount, decimals auto-resolved)')
     .option('--swap-mode <mode>', 'Swap mode: in or out', 'in')
@@ -83,6 +84,13 @@ function createSwapExecuteCommand(): Command {
     .action(async (options, cmdObj: Command) => {
       const globalOptions = cmdObj.optsWithGlobals() as GlobalOptions;
       const format = globalOptions.output;
+      const ctx = requireChainContext(globalOptions, [options.inputMint, options.outputMint, options.walletAddress]);
+      if (ctx.chain.family === 'evm') {
+        const mode = resolveExecutionMode(options);
+        requireExecutionMode(mode, 'swap execute');
+        const { mantleSwap } = await import('./mantle/swap.js');
+        return mantleSwap(ctx, options, mode, format);
+      }
       const startTime = Date.now();
 
       // Check execution mode
