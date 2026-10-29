@@ -107,6 +107,20 @@ const RPC_ERROR_NAMES = new Set([
   'UnknownRpcError',
 ]);
 
+const RPC_FAILURE_RE = /RPC Request failed|HTTP request failed|rate limit|Too Many Requests|timed? ?out|ECONNRESET|ETIMEDOUT|fetch failed/i;
+
+function truncate(text: string, max = 400): string {
+  return text.length > max ? `${text.slice(0, max)}…` : text;
+}
+
+/** Most useful line of a viem RPC failure ("Details: rate limit exceeded…") */
+function rpcReason(text: string): string {
+  const details = text.match(/Details:\s*(.+)/);
+  if (details) return truncate(details[1].trim(), 200);
+  const hit = text.match(RPC_FAILURE_RE);
+  return hit ? hit[0] : 'request failed';
+}
+
 /** Map an SDK / viem / RPC failure to a ByrealError */
 export function toEvmError(e: unknown, completed: SentEvmTx[] = []): ByrealError {
   if (e instanceof ByrealError) return e;
@@ -118,7 +132,19 @@ export function toEvmError(e: unknown, completed: SentEvmTx[] = []): ByrealError
   if (process.env.DEBUG && top.message) details.raw = top.message;
 
   if (message.startsWith('[evm-clmm-sdk]')) {
-    const sdkMessage = message.replace(/^\[evm-clmm-sdk\]\s*/, '');
+    // SDK messages can embed a whole viem error (request body included): keep the first line
+    const full = message.replace(/^\[evm-clmm-sdk\]\s*/, '');
+    const sdkMessage = truncate(full.split('\n')[0]);
+    if (RPC_FAILURE_RE.test(full)) {
+      return new ByrealError({
+        code: ErrorCodes.RPC_ERROR,
+        type: 'NETWORK',
+        message: `Mantle RPC error: ${rpcReason(full)}`,
+        details: { ...details, sdkMessage },
+        suggestions: [{ action: 'retry', description: 'Retry later, or set a dedicated RPC: byreal-cli config set mantle_rpc_url <url>' }],
+        retryable: true,
+      });
+    }
     const insufficient = /余额不足/.test(sdkMessage);
     return new ByrealError({
       code: insufficient ? ErrorCodes.INSUFFICIENT_BALANCE : ErrorCodes.SDK_ERROR,
@@ -152,12 +178,13 @@ export function toEvmError(e: unknown, completed: SentEvmTx[] = []): ByrealError
     });
   }
 
-  if ([...names].some((n) => RPC_ERROR_NAMES.has(n))) {
+  if ([...names].some((n) => RPC_ERROR_NAMES.has(n)) || RPC_FAILURE_RE.test(reason)) {
     return new ByrealError({
       code: ErrorCodes.RPC_ERROR,
       type: 'NETWORK',
-      message: `Mantle RPC error: ${reason}`,
+      message: `Mantle RPC error: ${rpcReason(message)}`,
       details,
+      suggestions: [{ action: 'retry', description: 'Retry later, or set a dedicated RPC: byreal-cli config set mantle_rpc_url <url>' }],
       retryable: true,
     });
   }
@@ -165,7 +192,7 @@ export function toEvmError(e: unknown, completed: SentEvmTx[] = []): ByrealError
   return new ByrealError({
     code: ErrorCodes.UNKNOWN_ERROR,
     type: 'SYSTEM',
-    message: reason || 'Unknown EVM error',
+    message: truncate(reason || 'Unknown EVM error'),
     details,
     retryable: false,
   });

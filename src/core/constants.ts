@@ -81,6 +81,7 @@ export const API_V3_ENDPOINTS = {
   TOKENS_LIST: '/byreal/api/dex/v3/mint/list',
   TOKEN_PRICE: '/byreal/api/dex/v3/mint/price',
   POSITIONS_LIST: '/byreal/api/dex/v3/position/list',
+  POSITION_DETAIL: '/byreal/api/dex/v3/position/detail',
   COPYFARMER_TOP_POSITIONS: '/byreal/api/dex/v3/copyfarmer/top-positions',
   COPYFARMER_UNCLAIM_VIEW: '/byreal/api/dex/v3/copyfarmer/unclaim-view',
   REWARD_ENCODE_712: '/byreal/api/dex/v3/incentive/evm/encode712',

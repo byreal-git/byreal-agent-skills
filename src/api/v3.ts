@@ -60,10 +60,15 @@ function toIsoTime(openTime: number | undefined): string {
   return new Date(ms).toISOString();
 }
 
+/** v3 can fail with outer retCode 0 and the error in result.ret_code / success=false */
 function businessError<T>(result: { ok: true; value: ApiResponse<T> }): ByrealError | null {
   const { retCode, retMsg } = result.value;
   if (typeof retCode === 'number' && retCode !== 0) {
     return apiError(`${retMsg || 'API error'} (code=${retCode})`, retCode);
+  }
+  const inner = result.value.result;
+  if (inner && (inner.success === false || (typeof inner.ret_code === 'number' && inner.ret_code !== 0))) {
+    return apiError(`${inner.ret_msg || 'API error'} (code=${inner.ret_code})`, inner.ret_code);
   }
   return null;
 }
@@ -89,8 +94,15 @@ interface ApiV3PoolInfo extends ApiSimplePoolInfo {
 }
 
 function toChainPool(chain: ChainSpec, apiPool: ApiSimplePoolInfo): ChainPool {
+  const pool = transformPool(apiPool);
+  // transformPool prices token_a from baseMint, which is mintB when displayReversed;
+  // take each side's own price on this path
+  const priceA = parseFloat(apiPool.mintA?.price || '0');
+  const priceB = parseFloat(apiPool.mintB?.price || '0');
   return {
-    ...transformPool(apiPool),
+    ...pool,
+    token_a: { ...pool.token_a, price_usd: priceA },
+    token_b: { ...pool.token_b, price_usd: priceB },
     created_at: toIsoTime(apiPool.openTime),
     ...chainTag(chain),
   };
@@ -469,6 +481,87 @@ export async function listTopPositionsV3(
   };
 }
 
+export interface EvmPositionDetail {
+  tokenId: string;
+  owner: string;
+  poolAddress: string;
+  status: number;
+  tickLower: number;
+  tickUpper: number;
+  liquidity: string;
+  pnlUsd?: string;
+  pnlUsdPercent?: string;
+  totalDeposit?: string;
+  totalWithdraw?: string;
+  totalClaimedFeeAndReward?: string;
+  totalUnClaimedFeeAndReward?: string;
+  openTime?: number;
+  pool: ApiV3PoolMapEntry & { poolAddress?: string; tvl?: string; volumeUsd24h?: string };
+  unclaimed: NonNullable<EvmPositionItem['unclaimed']>;
+}
+
+interface ApiV3PositionDetail {
+  positionAddress: string;
+  providerAddress: string;
+  status: number;
+  upperTick: number;
+  lowerTick: number;
+  liquidity: string;
+  pnlUsd?: string;
+  pnlUsdPercent?: string;
+  totalDeposit?: string;
+  totalWithdraw?: string;
+  totalClaimedFeeAndReward?: string;
+  totalUnClaimedFeeAndReward?: string;
+  openTime?: number;
+  pool: ApiV3PoolMapEntry & { poolAddress?: string; tvl?: string; volumeUsd24h?: string };
+  unclaimedData?: ApiV3UnclaimedItem[] | null;
+}
+
+/** Position detail by tokenId (`address` param = tokenId on EVM) */
+export async function getPositionDetailV3(
+  chain: ChainSpec,
+  tokenId: string,
+): Promise<Result<EvmPositionDetail, ByrealError>> {
+  const result = await apiClient.get<ApiResponse<ApiV3PositionDetail>>(API_V3_ENDPOINTS.POSITION_DETAIL, {
+    address: tokenId,
+    chain: chain.apiChainId,
+  });
+  if (!result.ok) return result;
+  const bizErr = businessError(result);
+  if (bizErr) return { ok: false, error: bizErr };
+
+  const d = result.value.result?.data;
+  if (!d) return { ok: false, error: apiError(`Position not found: ${tokenId}`) };
+  return {
+    ok: true,
+    value: {
+      tokenId: d.positionAddress,
+      owner: d.providerAddress,
+      poolAddress: d.pool?.poolAddress || '',
+      status: d.status,
+      tickLower: d.lowerTick,
+      tickUpper: d.upperTick,
+      liquidity: d.liquidity,
+      pnlUsd: d.pnlUsd,
+      pnlUsdPercent: d.pnlUsdPercent,
+      totalDeposit: d.totalDeposit,
+      totalWithdraw: d.totalWithdraw,
+      totalClaimedFeeAndReward: d.totalClaimedFeeAndReward,
+      totalUnClaimedFeeAndReward: d.totalUnClaimedFeeAndReward,
+      openTime: d.openTime,
+      pool: d.pool,
+      unclaimed: (d.unclaimedData || []).map((u) => ({
+        type: UNCLAIMED_TYPE[u.type] || 'fee',
+        token: u.tokenAddress,
+        symbol: u.tokenSymbol,
+        amount: u.amount,
+        priceUsd: u.price !== undefined ? parseFloat(u.price) : undefined,
+      })),
+    },
+  };
+}
+
 // ============================================
 // Rewards / Bonus (EVM)
 // ============================================
@@ -611,6 +704,7 @@ export const apiV3 = {
   getTokenPrices: getTokenPricesV3,
   listPositions: listPositionsV3,
   listTopPositions: listTopPositionsV3,
+  getPositionDetail: getPositionDetailV3,
   getUnclaimView: getUnclaimViewV3,
   encodeRewardClaim712,
   routerV2Swap,

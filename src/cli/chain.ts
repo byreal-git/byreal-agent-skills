@@ -6,10 +6,10 @@
  */
 
 import chalk from 'chalk';
-import { resolveChainContext, type ChainContext } from '../core/chain.js';
+import { resolveChainContext, getRequestedChain, type ChainContext } from '../core/chain.js';
 import { getEnvProfile, getRequestedEnv, isEnvName, ENV_PROFILES } from '../core/env.js';
 import { API_BASE_URL } from '../core/constants.js';
-import { ByrealError, ErrorCodes } from '../core/errors.js';
+import { ByrealError, ErrorCodes, unsupportedOnChainError } from '../core/errors.js';
 import type { OutputFormat } from '../core/types.js';
 import { outputError } from './output/formatters.js';
 
@@ -70,5 +70,27 @@ export function checkEnvironment(format: OutputFormat): void {
   console.error(chalk.yellow(`[BYREAL_ENV=${env.name}] API ${API_BASE_URL}${mantle}`));
   if (process.env.BYREAL_API_URL) {
     console.error(chalk.yellow(`[BYREAL_ENV=${env.name}] BYREAL_API_URL overrides the API host; Mantle contracts still follow BYREAL_ENV`));
+  }
+}
+
+/**
+ * --token-id / --token-ids (and decimal tokenIds) only exist on Mantle:
+ * without an explicit chain they select it instead of failing on Solana.
+ */
+export function withTokenIdInference<T extends ChainGlobalOptions>(globalOptions: T, tokenIdGiven: boolean): T {
+  if (tokenIdGiven && getRequestedChain(globalOptions) === undefined) return { ...globalOptions, chain: 'mantle' };
+  return globalOptions;
+}
+
+/** Reject Mantle-only flags on the Solana path */
+export function rejectMantleOnlyOptions(
+  options: Record<string, unknown>,
+  flags: Array<[key: string, flag: string]>,
+  format: OutputFormat,
+): void {
+  for (const [key, flag] of flags) {
+    if (options[key] !== undefined && options[key] !== false) {
+      exitWithError(unsupportedOnChainError(flag, 'solana', 'This option is only available with --chain mantle'), format);
+    }
   }
 }

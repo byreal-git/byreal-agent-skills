@@ -48,7 +48,8 @@ import {
   formatUsd,
 } from "../output/formatters.js";
 import { trackEvent } from "../../core/telemetry.js";
-import { requireChainContext } from "../chain.js";
+import { requireChainContext, withTokenIdInference, rejectMantleOnlyOptions, exitWithError } from "../chain.js";
+import { validationError } from "../../core/errors.js";
 import {
   runZapInOpen,
   runZapInIncrease,
@@ -390,9 +391,18 @@ function createPositionsOpenCommand(): Command {
     .option("--confirm", "Open the position")
     .option("--unsigned-tx", "Output unsigned transaction as JSON (no signing)")
     .option("--wallet-address <address>", "Wallet public key address (for --unsigned-tx without local keypair)")
+    .option("--use-native", "Mantle only: pay the WMNT side with native MNT")
     .action(async (options, cmdObj: Command) => {
       const globalOptions = cmdObj.optsWithGlobals() as GlobalOptions;
       const format = globalOptions.output;
+      const ctx = requireChainContext(globalOptions, [options.pool, options.walletAddress]);
+      if (ctx.chain.family === "evm") {
+        const mode = resolveExecutionMode(options);
+        requireExecutionMode(mode, "positions open");
+        const { mantleOpenPosition } = await import("./mantle/positions.js");
+        return mantleOpenPosition(ctx, options, mode, format);
+      }
+      rejectMantleOnlyOptions(options, [["useNative", "--use-native"]], format);
       const startTime = Date.now();
 
       // Check execution mode
@@ -888,7 +898,8 @@ function createPositionsOpenCommand(): Command {
 function createPositionsIncreaseCommand(): Command {
   return new Command("increase")
     .description("Add liquidity to an existing position. Add --auto-swap to deposit a single token; backend swaps the optimal portion into the other side.")
-    .requiredOption("--nft-mint <address>", "Position NFT mint address")
+    .option("--nft-mint <address>", "Position NFT mint address (Solana)")
+    .option("--token-id <id>", "Position tokenId (Mantle)")
     .option(
       "--base <token>",
       "Base token: MintA or MintB (required unless --amount-usd; with --auto-swap, this is the single-token input)",
@@ -908,9 +919,24 @@ function createPositionsIncreaseCommand(): Command {
     .option("--confirm", "Execute the increase")
     .option("--unsigned-tx", "Output unsigned transaction as JSON (no signing)")
     .option("--wallet-address <address>", "Wallet public key address (for --unsigned-tx without local keypair)")
+    .option("--use-native", "Mantle only: pay the WMNT side with native MNT")
     .action(async (options, cmdObj: Command) => {
       const globalOptions = cmdObj.optsWithGlobals() as GlobalOptions;
       const format = globalOptions.output;
+      const ctx = requireChainContext(withTokenIdInference(globalOptions, !!options.tokenId), [options.nftMint, options.walletAddress]);
+      if (ctx.chain.family === "evm") {
+        const mode = resolveExecutionMode(options);
+        requireExecutionMode(mode, "positions increase");
+        if (!options.tokenId) {
+          exitWithError(validationError("--token-id is required on Mantle (tokenId from positions list)", "token-id"), format);
+        }
+        const { mantleIncreasePosition } = await import("./mantle/positions.js");
+        return mantleIncreasePosition(ctx, options, mode, format);
+      }
+      rejectMantleOnlyOptions(options, [["tokenId", "--token-id"], ["useNative", "--use-native"]], format);
+      if (!options.nftMint) {
+        cmdObj.error("error: required option '--nft-mint <address>' not specified", { code: "commander.missingMandatoryOptionValue" });
+      }
       const startTime = Date.now();
 
       // Check execution mode
@@ -1385,7 +1411,8 @@ function createPositionsIncreaseCommand(): Command {
 function createPositionsDecreaseCommand(): Command {
   return new Command("decrease")
     .description("Remove part of the liquidity from a position (keeps position open). Add --auto-swap with --output-mint to receive a single token.")
-    .requiredOption("--nft-mint <address>", "Position NFT mint address")
+    .option("--nft-mint <address>", "Position NFT mint address (Solana)")
+    .option("--token-id <id>", "Position tokenId (Mantle)")
     .option("--percentage <1-100>", "Percentage of liquidity to remove")
     .option(
       "--amount-usd <usd>",
@@ -1398,9 +1425,24 @@ function createPositionsDecreaseCommand(): Command {
     .option("--confirm", "Execute the decrease")
     .option("--unsigned-tx", "Output unsigned transaction as JSON (no signing)")
     .option("--wallet-address <address>", "Wallet public key address (for --unsigned-tx without local keypair)")
+    .option("--receive-native", "Mantle only: receive the WMNT side as native MNT")
     .action(async (options, cmdObj: Command) => {
       const globalOptions = cmdObj.optsWithGlobals() as GlobalOptions;
       const format = globalOptions.output;
+      const ctx = requireChainContext(withTokenIdInference(globalOptions, !!options.tokenId), [options.nftMint, options.walletAddress]);
+      if (ctx.chain.family === "evm") {
+        const mode = resolveExecutionMode(options);
+        requireExecutionMode(mode, "positions decrease");
+        if (!options.tokenId) {
+          exitWithError(validationError("--token-id is required on Mantle (tokenId from positions list)", "token-id"), format);
+        }
+        const { mantleDecreasePosition } = await import("./mantle/positions.js");
+        return mantleDecreasePosition(ctx, options, mode, format);
+      }
+      rejectMantleOnlyOptions(options, [["tokenId", "--token-id"], ["receiveNative", "--receive-native"]], format);
+      if (!options.nftMint) {
+        cmdObj.error("error: required option '--nft-mint <address>' not specified", { code: "commander.missingMandatoryOptionValue" });
+      }
       const startTime = Date.now();
 
       // Check execution mode
@@ -1809,7 +1851,8 @@ function createPositionsDecreaseCommand(): Command {
 function createPositionsCloseCommand(): Command {
   return new Command("close")
     .description("Close a position (remove all liquidity, burn NFT). Add --auto-swap with --output-mint to receive a single token.")
-    .requiredOption("--nft-mint <address>", "Position NFT mint address")
+    .option("--nft-mint <address>", "Position NFT mint address (Solana)")
+    .option("--token-id <id>", "Position tokenId (Mantle)")
     .option("--slippage <bps>", "Slippage tolerance in basis points")
     .option("--auto-swap", "Auto Swap mode: collapse both sides into a single token before sending to wallet (use with --output-mint)")
     .option("--output-mint <address>", "With --auto-swap: target mint to receive (must be one of the pool tokens)")
@@ -1817,9 +1860,24 @@ function createPositionsCloseCommand(): Command {
     .option("--confirm", "Close the position")
     .option("--unsigned-tx", "Output unsigned transaction as JSON (no signing)")
     .option("--wallet-address <address>", "Wallet public key address (for --unsigned-tx without local keypair)")
+    .option("--receive-native", "Mantle only: receive the WMNT side as native MNT")
     .action(async (options, cmdObj: Command) => {
       const globalOptions = cmdObj.optsWithGlobals() as GlobalOptions;
       const format = globalOptions.output;
+      const ctx = requireChainContext(withTokenIdInference(globalOptions, !!options.tokenId), [options.nftMint, options.walletAddress]);
+      if (ctx.chain.family === "evm") {
+        const mode = resolveExecutionMode(options);
+        requireExecutionMode(mode, "positions close");
+        if (!options.tokenId) {
+          exitWithError(validationError("--token-id is required on Mantle (tokenId from positions list)", "token-id"), format);
+        }
+        const { mantleDecreasePosition } = await import("./mantle/positions.js");
+        return mantleDecreasePosition(ctx, options, mode, format, true);
+      }
+      rejectMantleOnlyOptions(options, [["tokenId", "--token-id"], ["receiveNative", "--receive-native"]], format);
+      if (!options.nftMint) {
+        cmdObj.error("error: required option '--nft-mint <address>' not specified", { code: "commander.missingMandatoryOptionValue" });
+      }
       const startTime = Date.now();
 
       // Check execution mode
@@ -2078,17 +2136,33 @@ function createPositionsCloseCommand(): Command {
 function createPositionsClaimCommand(): Command {
   return new Command("claim")
     .description("Claim accumulated fees from positions")
-    .requiredOption(
+    .option(
       "--nft-mints <addresses>",
-      "Comma-separated NFT mint addresses (from positions list)",
+      "Comma-separated NFT mint addresses (from positions list; Solana)",
     )
+    .option("--token-ids <ids>", "Comma-separated position tokenIds (Mantle)")
     .option("--dry-run", "Preview the claim without executing")
     .option("--confirm", "Execute the claim")
     .option("--unsigned-tx", "Output unsigned transaction(s) as JSON (no signing)")
     .option("--wallet-address <address>", "Wallet public key address (for --unsigned-tx without local keypair)")
+    .option("--receive-native", "Mantle only: receive the WMNT side as native MNT")
     .action(async (options, cmdObj: Command) => {
       const globalOptions = cmdObj.optsWithGlobals() as GlobalOptions;
       const format = globalOptions.output;
+      const ctx = requireChainContext(withTokenIdInference(globalOptions, !!options.tokenIds), [options.walletAddress]);
+      if (ctx.chain.family === "evm") {
+        const mode = resolveExecutionMode(options);
+        requireExecutionMode(mode, "positions claim");
+        if (!options.tokenIds) {
+          exitWithError(validationError("--token-ids is required on Mantle (tokenId from positions list)", "token-ids"), format);
+        }
+        const { mantleClaimFees } = await import("./mantle/positions.js");
+        return mantleClaimFees(ctx, options, mode, format);
+      }
+      rejectMantleOnlyOptions(options, [["tokenIds", "--token-ids"], ["receiveNative", "--receive-native"]], format);
+      if (!options.nftMints) {
+        cmdObj.error("error: required option '--nft-mints <addresses>' not specified", { code: "commander.missingMandatoryOptionValue" });
+      }
       const startTime = Date.now();
 
       // Check execution mode
@@ -2809,10 +2883,16 @@ function createPositionsAnalyzeCommand(): Command {
     .description(
       "Analyze an existing position (performance, range health, unclaimed fees)",
     )
-    .argument("<nft-mint>", "Position NFT mint address")
+    .argument("<nft-mint>", "Position NFT mint address (Mantle: position tokenId)")
     .action(async (nftMintStr: string, _options: unknown, cmdObj: Command) => {
       const globalOptions = cmdObj.optsWithGlobals() as GlobalOptions;
       const format = globalOptions.output;
+      const isTokenId = /^\d+$/.test(nftMintStr);
+      const ctx = requireChainContext(withTokenIdInference(globalOptions, isTokenId), [isTokenId ? undefined : nftMintStr]);
+      if (ctx.chain.family === "evm") {
+        const { mantleAnalyzePosition } = await import("./mantle/positions.js");
+        return mantleAnalyzePosition(ctx, nftMintStr, format);
+      }
       const startTime = Date.now();
 
       // Resolve address (required for positions list lookup)
@@ -3141,6 +3221,13 @@ function createCopyPositionCommand(): Command {
     .action(async (options, cmdObj: Command) => {
       const globalOptions = cmdObj.optsWithGlobals() as GlobalOptions;
       const format = globalOptions.output;
+      const ctx = requireChainContext(withTokenIdInference(globalOptions, /^\d+$/.test(options.position)), [/^\d+$/.test(options.position) ? undefined : options.position, options.walletAddress]);
+      if (ctx.chain.family === "evm") {
+        const mode = resolveExecutionMode(options);
+        requireExecutionMode(mode, "positions copy");
+        const { mantleCopyPosition } = await import("./mantle/positions.js");
+        return mantleCopyPosition(ctx, options, mode, format);
+      }
       const startTime = Date.now();
 
       // Check execution mode
