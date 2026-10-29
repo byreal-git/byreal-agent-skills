@@ -8,7 +8,6 @@
  */
 
 import * as fs from 'node:fs';
-import * as path from 'node:path';
 import { privateKeyToAccount, type PrivateKeyAccount } from 'viem/accounts';
 import type { Address, Hex } from 'viem';
 import { ok, err } from '../core/types.js';
@@ -52,8 +51,9 @@ export function parseEvmPrivateKey(input: string): Result<Hex, ByrealError> {
   return ok(hex);
 }
 
+/** Stored in config in ~ form, like the Solana keypair_path */
 export function getEvmKeyPath(): string {
-  return path.join(expandTilde(BYREAL_EVM_KEYS_DIR), BYREAL_EVM_KEY_FILE);
+  return `${BYREAL_EVM_KEYS_DIR}/${BYREAL_EVM_KEY_FILE}`;
 }
 
 /** Write the key file (600) and point config.evm_keypair_path at it */
@@ -61,7 +61,7 @@ export function saveEvmPrivateKey(privateKey: Hex): Result<{ address: Address; k
   try {
     ensureConfigDir(BYREAL_EVM_KEYS_DIR);
     const keyPath = getEvmKeyPath();
-    fs.writeFileSync(keyPath, JSON.stringify({ privateKey }, null, 2) + '\n', { encoding: 'utf-8', mode: FILE_PERMISSIONS });
+    fs.writeFileSync(expandTilde(keyPath), JSON.stringify({ privateKey }, null, 2) + '\n', { encoding: 'utf-8', mode: FILE_PERMISSIONS });
     setFilePermissions(keyPath, FILE_PERMISSIONS);
 
     const configResult = loadConfig();

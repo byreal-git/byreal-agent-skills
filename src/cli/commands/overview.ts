@@ -10,6 +10,7 @@ import {
   outputOverviewTable,
 } from '../output/formatters.js';
 import type { OutputFormat } from '../../core/types.js';
+import { requireChainContext } from '../chain.js';
 
 // ============================================
 // Overview Command
@@ -42,6 +43,11 @@ export function createOverviewCommand(): Command {
     .description('Show global DEX statistics (use -o json for JSON output)')
     .action(async (options: unknown, cmd: Command) => {
       const globalOptions = cmd.optsWithGlobals();
+      const ctx = requireChainContext(globalOptions);
+      if (ctx.chain.family === 'evm') {
+        const { mantleOverview } = await import('./mantle/read.js');
+        return mantleOverview(ctx, globalOptions.output || 'table');
+      }
       await showOverview({ output: globalOptions.output || 'table' });
     });
 

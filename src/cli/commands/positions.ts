@@ -48,6 +48,7 @@ import {
   formatUsd,
 } from "../output/formatters.js";
 import { trackEvent } from "../../core/telemetry.js";
+import { requireChainContext } from "../chain.js";
 import {
   runZapInOpen,
   runZapInIncrease,
@@ -76,6 +77,11 @@ function createPositionsListCommand(): Command {
     .action(async (options, cmdObj: Command) => {
       const globalOptions = cmdObj.optsWithGlobals() as GlobalOptions;
       const format = globalOptions.output;
+      const ctx = requireChainContext(globalOptions, [options.user, options.pool]);
+      if (ctx.chain.family === "evm") {
+        const { mantlePositionsList } = await import("./mantle/read.js");
+        return mantlePositionsList(ctx, options, format);
+      }
       const startTime = Date.now();
 
       // Resolve target address: --user takes priority, fallback to --wallet-address
@@ -3055,6 +3061,11 @@ function createTopPositionsCommand(): Command {
     .action(async (options, cmdObj: Command) => {
       const globalOptions = cmdObj.optsWithGlobals() as GlobalOptions;
       const format = globalOptions.output;
+      const ctx = requireChainContext(globalOptions, [options.pool]);
+      if (ctx.chain.family === "evm") {
+        const { mantleTopPositions } = await import("./mantle/read.js");
+        return mantleTopPositions(ctx, options, format);
+      }
       const startTime = Date.now();
 
       const result = await api.listTopPositions({

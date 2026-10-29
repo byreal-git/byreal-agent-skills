@@ -87,6 +87,7 @@ export function getRequestedChain(globalOpts: { chain?: string }): string | unde
 export function resolveChainContext(
   globalOpts: { chain?: string },
   addressHints: Array<string | undefined> = [],
+  options: { requireDeployment?: boolean } = {},
 ): ChainContext {
   const hints = addressHints.filter((h): h is string => typeof h === 'string' && h.length > 0);
 
@@ -106,8 +107,9 @@ export function resolveChainContext(
     if (mismatch) throw chainMismatchError(name, hint);
   }
 
+  // Local-only commands (wallet address / set / reset) work without a deployment
   const env = getEnvProfile();
-  if (chain.family === 'evm' && !env.mantle) {
+  if (options.requireDeployment !== false && chain.family === 'evm' && !env.mantle) {
     throw chainNotAvailableError(name, env.name);
   }
 

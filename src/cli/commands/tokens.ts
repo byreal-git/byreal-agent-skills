@@ -12,6 +12,7 @@ import {
   outputTokensTable,
 } from '../output/formatters.js';
 import type { OutputFormat, TokenListParams, TokenSortField } from '../../core/types.js';
+import { requireChainContext } from '../chain.js';
 
 // ============================================
 // List Tokens Command
@@ -75,6 +76,11 @@ export function createTokensCommand(): Command {
     .option('--category <cat>', 'Token category filter')
     .action(async (options: ListTokensOptions, cmd: Command) => {
       const globalOptions = cmd.optsWithGlobals();
+      const ctx = requireChainContext(globalOptions, [options.search]);
+      if (ctx.chain.family === 'evm') {
+        const { mantleTokensList } = await import('./mantle/read.js');
+        return mantleTokensList(ctx, options, globalOptions.output || 'table', DEFAULTS.LIST_LIMIT);
+      }
       await listTokens(options, { output: globalOptions.output || 'table' });
     });
 

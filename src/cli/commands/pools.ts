@@ -24,6 +24,7 @@ import {
   outputPoolAnalysisTable,
 } from '../output/formatters.js';
 import type { OutputFormat, PoolListParams, PoolSortField, KlineInterval, PoolDetail } from '../../core/types.js';
+import { requireChainContext } from '../chain.js';
 
 // ============================================
 // List Pools Command
@@ -493,6 +494,11 @@ export function createPoolsCommand(): Command {
     .option('--category <cat>', 'Pool category: 1=stable, 2=xStocks, 4=launchpad, 16=normal')
     .action(async (options: ListPoolsOptions, cmd: Command) => {
       const globalOptions = cmd.optsWithGlobals();
+      const ctx = requireChainContext(globalOptions);
+      if (ctx.chain.family === 'evm') {
+        const { mantlePoolsList } = await import('./mantle/read.js');
+        return mantlePoolsList(ctx, options, globalOptions.output || 'table', DEFAULTS.LIST_LIMIT);
+      }
       await listPools(options, { output: globalOptions.output || 'table' });
     });
 
@@ -502,6 +508,11 @@ export function createPoolsCommand(): Command {
     .description('Get detailed information about a pool (use -o json for JSON output)')
     .action(async (poolId: string, _options: unknown, cmd: Command) => {
       const globalOptions = cmd.optsWithGlobals();
+      const ctx = requireChainContext(globalOptions, [poolId]);
+      if (ctx.chain.family === 'evm') {
+        const { mantlePoolInfo } = await import('./mantle/read.js');
+        return mantlePoolInfo(ctx, poolId, globalOptions.output || 'table');
+      }
       await getPoolInfo(poolId, { output: globalOptions.output || 'table' });
     });
 
@@ -519,6 +530,11 @@ export function createPoolsCommand(): Command {
       cmd: Command
     ) => {
       const globalOptions = cmd.optsWithGlobals();
+      const ctx = requireChainContext(globalOptions, [poolId, options.token]);
+      if (ctx.chain.family === 'evm') {
+        const { mantlePoolKlines } = await import('./mantle/read.js');
+        return mantlePoolKlines(ctx, poolId, options, globalOptions.output || 'table');
+      }
       const startTime = Date.now();
 
       // 如果没有提供 token，从池子信息中获取 base token

@@ -22,9 +22,10 @@ interface ChainGlobalOptions {
 export function requireChainContext(
   globalOptions: ChainGlobalOptions,
   addressHints: Array<string | undefined> = [],
+  options: { requireDeployment?: boolean } = {},
 ): ChainContext {
   try {
-    return resolveChainContext(globalOptions, addressHints);
+    return resolveChainContext(globalOptions, addressHints, options);
   } catch (e) {
     exitWithError(e, globalOptions.output || 'table');
   }

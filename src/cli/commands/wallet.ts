@@ -32,6 +32,9 @@ import {
   formatUsd,
 } from '../output/formatters.js';
 import { api } from '../../api/endpoints.js';
+import { getRequestedChain } from '../../core/chain.js';
+import { looksLikeEvmPrivateKey } from '../../auth/evm-key.js';
+import { requireChainContext } from '../chain.js';
 
 // ============================================
 // Token2022 multiplier enrichment
@@ -70,8 +73,13 @@ export function createWalletCommand(): Command {
   wallet
     .command('address', { isDefault: true })
     .description('Show wallet public key address')
-    .action((_options: unknown, cmd: Command) => {
+    .action(async (_options: unknown, cmd: Command) => {
       const globalOptions = cmd.optsWithGlobals() as GlobalOptions;
+      const ctx = requireChainContext(globalOptions, [], { requireDeployment: false });
+      if (ctx.chain.family === 'evm') {
+        const { mantleWalletAddress } = await import('./mantle/wallet.js');
+        return mantleWalletAddress(ctx, globalOptions.output);
+      }
       const startTime = Date.now();
 
       const result = resolveAddress();
@@ -93,9 +101,14 @@ export function createWalletCommand(): Command {
   // wallet balance
   wallet
     .command('balance')
-    .description('Query SOL and SPL token balance')
+    .description('Query SOL and SPL token balance (Mantle: MNT and ERC-20 with --chain mantle)')
     .action(async (_options: unknown, cmd: Command) => {
       const globalOptions = cmd.optsWithGlobals() as GlobalOptions;
+      const ctx = requireChainContext(globalOptions);
+      if (ctx.chain.family === 'evm') {
+        const { mantleWalletBalance } = await import('./mantle/wallet.js');
+        return mantleWalletBalance(ctx, globalOptions.output);
+      }
       const startTime = Date.now();
 
       const keypairResult = resolveKeypair();
@@ -264,9 +277,16 @@ export function createWalletCommand(): Command {
   wallet
     .command('set')
     .description('Set keypair via private key')
-    .requiredOption('--private-key <key>', 'Base58 or JSON array private key')
-    .action((options: { privateKey: string }, cmd: Command) => {
+    .requiredOption('--private-key <key>', 'Base58 or JSON array private key (Mantle: 0x + 64 hex)')
+    .action(async (options: { privateKey: string }, cmd: Command) => {
       const globalOptions = cmd.optsWithGlobals() as GlobalOptions;
+      // Without --chain, a 0x/64-hex key (always invalid for Solana) selects Mantle
+      const inferEvm = getRequestedChain(globalOptions) === undefined && looksLikeEvmPrivateKey(options.privateKey);
+      const ctx = requireChainContext(inferEvm ? { ...globalOptions, chain: 'mantle' } : globalOptions, [], { requireDeployment: false });
+      if (ctx.chain.family === 'evm') {
+        const { mantleWalletSet } = await import('./mantle/wallet.js');
+        return mantleWalletSet(ctx, options.privateKey, globalOptions.output);
+      }
       const startTime = Date.now();
 
       const parseResult = parsePrivateKeyInput(options.privateKey);
@@ -321,8 +341,13 @@ export function createWalletCommand(): Command {
   wallet
     .command('info')
     .description('Show detailed wallet information')
-    .action((_options: unknown, cmd: Command) => {
+    .action(async (_options: unknown, cmd: Command) => {
       const globalOptions = cmd.optsWithGlobals() as GlobalOptions;
+      const ctx = requireChainContext(globalOptions, [], { requireDeployment: false });
+      if (ctx.chain.family === 'evm') {
+        const { mantleWalletInfo } = await import('./mantle/wallet.js');
+        return mantleWalletInfo(ctx, globalOptions.output);
+      }
       const startTime = Date.now();
 
       const result = resolveKeypair();
@@ -354,8 +379,9 @@ export function createWalletCommand(): Command {
     .command('reset')
     .description('Remove all keypair configuration')
     .option('--confirm', 'Confirm deletion without interactive prompt')
-    .action((options: { confirm?: boolean }, cmd: Command) => {
+    .action(async (options: { confirm?: boolean }, cmd: Command) => {
       const globalOptions = cmd.optsWithGlobals() as GlobalOptions;
+      const ctx = requireChainContext(globalOptions, [], { requireDeployment: false });
       const startTime = Date.now();
 
       // In non-interactive mode, require --confirm
@@ -373,6 +399,11 @@ export function createWalletCommand(): Command {
           'Use --confirm to proceed: byreal-cli wallet reset --confirm\n',
         );
         process.exit(1);
+      }
+
+      if (ctx.chain.family === 'evm') {
+        const { mantleWalletReset } = await import('./mantle/wallet.js');
+        return mantleWalletReset(ctx, globalOptions.output);
       }
 
       const result = deleteKeypairConfig();

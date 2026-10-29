@@ -70,7 +70,7 @@ export function outputErrorJson(error: CliError): void {
 // Table Helpers
 // ============================================
 
-function createTable(headers: string[]): Table.Table {
+export function createTable(headers: string[]): Table.Table {
   return new Table({
     head: headers.map((h) => chalk.cyan.bold(h)),
     chars: TABLE_CHARS,
@@ -111,7 +111,7 @@ function formatPairPrice(raw: string): string {
   return value.toPrecision(4);
 }
 
-function formatPercent(value: number): string {
+export function formatPercent(value: number): string {
   const sign = value >= 0 ? '+' : '';
   const color = value >= 0 ? chalk.green : chalk.red;
   return color(`${sign}${value.toFixed(2)}%`);
@@ -1003,7 +1003,7 @@ function toLabel(key: string): string {
 // Top Positions Formatters
 // ============================================
 
-function formatAge(ms: number): string {
+export function formatAge(ms: number): string {
   if (ms <= 0) return '-';
   const totalSeconds = Math.floor(ms / 1000);
   const days = Math.floor(totalSeconds / 86400);

@@ -20,6 +20,8 @@ import {
 } from '../../auth/index.js';
 import chalk from 'chalk';
 import { outputError } from '../output/formatters.js';
+import { requireChainContext } from '../chain.js';
+import { resolveEvmAddress, parseEvmPrivateKey, saveEvmPrivateKey } from '../../auth/evm-key.js';
 
 // ============================================
 // Interactive Prompt Helpers
@@ -97,12 +99,47 @@ function askSecret(question: string): Promise<string> {
 }
 
 // ============================================
+// Mantle (EVM) Setup
+// ============================================
+
+async function setupMantle(globalOptions: GlobalOptions): Promise<void> {
+  const existing = resolveEvmAddress();
+  if (existing.ok) {
+    console.error(`\nMantle wallet already configured: ${existing.value.address}\n`);
+    const reconfig = await askYN('Reconfigure Mantle wallet?', false);
+    if (!reconfig) return;
+  }
+
+  console.error('');
+  const keyInput = await askSecret('Paste your EVM private key (0x + 64 hex): ');
+  const parsed = parseEvmPrivateKey(keyInput);
+  if (!parsed.ok) {
+    outputError(parsed.error.toJSON(), globalOptions.output);
+    process.exit(1);
+  }
+
+  const saved = saveEvmPrivateKey(parsed.value);
+  if (!saved.ok) {
+    outputError(saved.error.toJSON(), globalOptions.output);
+    process.exit(1);
+  }
+
+  console.error(`\n  Mantle wallet configured`);
+  console.error(`    Address: ${saved.value.address}`);
+  console.error(`    Key:     ${saved.value.keyPath}`);
+  console.error('\n  Setup complete!\n');
+  console.error('  Next steps (Mantle needs BYREAL_ENV=perf until production launch):');
+  console.error('    byreal-cli --chain mantle wallet balance    Check MNT / token balances');
+  console.error('    byreal-cli --chain mantle pools list        Browse Mantle pools\n');
+}
+
+// ============================================
 // Setup Command
 // ============================================
 
 export function createSetupCommand(): Command {
   return new Command('setup')
-    .description('Interactive first-time setup')
+    .description('Interactive first-time setup (Mantle key: --chain mantle)')
     .action(async (_options: unknown, cmd: Command) => {
       const globalOptions = cmd.optsWithGlobals() as GlobalOptions;
 
@@ -113,6 +150,12 @@ export function createSetupCommand(): Command {
 
       // Show banner
       console.error(chalk.cyan(LOGO) + chalk.yellow(EXPERIMENTAL_WARNING));
+
+      const ctx = requireChainContext(globalOptions, [], { requireDeployment: false });
+      if (ctx.chain.family === 'evm') {
+        await setupMantle(globalOptions);
+        return;
+      }
 
       // Check if already configured
       if (hasKeypairSource()) {
