@@ -1,5 +1,5 @@
 /**
- * Byreal CLI - AI-friendly CLI for Byreal CLMM DEX on Solana
+ * Byreal CLI - AI-friendly CLI for Byreal CLMM DEX on Solana (and Mantle via --chain)
  */
 
 import { Command } from 'commander';
@@ -18,6 +18,7 @@ import { createSwapCommand } from './cli/commands/swap.js';
 import { createPositionsCommand } from './cli/commands/positions.js';
 import { createUpdateCommand } from './cli/commands/update.js';
 import { createStatsCommand } from './cli/commands/stats.js';
+import { checkEnvironment } from './cli/chain.js';
 import { checkForUpdate, printUpdateNotice } from './core/update-check.js';
 import { showPreviousUpdateResult, triggerBackgroundUpdate, isAutoUpdateEnabled, isAutoUpdateSuppressed } from './core/auto-updater.js';
 
@@ -39,12 +40,14 @@ program
   .option('-o, --output <format>', 'Output format (json, table)', 'table')
   .option('--debug', 'Show debug information')
   .option('--non-interactive', 'Disable interactive prompts')
+  .option('--chain <chain>', 'Target chain: solana (default) or mantle')
   .addHelpText('before', chalk.cyan(LOGO) + chalk.yellow(EXPERIMENTAL_WARNING))
   .hook('preAction', (thisCommand, actionCommand) => {
     const opts = thisCommand.opts();
     if (opts.debug) {
       process.env.DEBUG = 'true';
     }
+    checkEnvironment(opts.output || 'table');
     trackCommandInvoked(actionCommand, opts);
   });
 

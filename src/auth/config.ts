@@ -51,8 +51,10 @@ export function loadConfig(): Result<ByrealConfig, ByrealError> {
     const content = fs.readFileSync(configPath, 'utf-8');
     const parsed = JSON.parse(content) as Partial<ByrealConfig>;
 
-    // Merge with defaults to fill missing fields
+    // Merge with defaults to fill missing fields. Unknown fields are kept so a
+    // config written by a newer version survives load/save round-trips.
     const config: ByrealConfig = {
+      ...parsed,
       auto_update: parsed.auto_update ?? DEFAULT_CONFIG.auto_update,
       keypair_path: parsed.keypair_path,
       rpc_url: parsed.rpc_url || DEFAULT_CONFIG.rpc_url,
@@ -93,6 +95,8 @@ const VALID_KEYS = new Set([
   'keypair_path',
   'rpc_url',
   'cluster',
+  'evm_keypair_path',
+  'mantle_rpc_url',
   'defaults.priority_fee_micro_lamports',
   'defaults.slippage_bps',
   'defaults.require_confirmation',
@@ -149,12 +153,13 @@ export function setConfigValue(key: string, value: string): Result<void, ByrealE
 
 function validateConfigValue(key: string, value: string): Result<unknown, ByrealError> {
   switch (key) {
-    case 'rpc_url': {
+    case 'rpc_url':
+    case 'mantle_rpc_url': {
       try {
         new URL(value);
         return ok(value);
       } catch {
-        return err(validationError('rpc_url must be a valid URL', 'rpc_url'));
+        return err(validationError(`${key} must be a valid URL`, key));
       }
     }
     case 'cluster': {

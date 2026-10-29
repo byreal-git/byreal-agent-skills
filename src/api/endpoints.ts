@@ -53,7 +53,7 @@ import type { ByrealError } from '../core/errors.js';
 // API 通用响应包装 (来自前端 ky.ts)
 // ============================================
 
-interface ApiResponse<T> {
+export interface ApiResponse<T> {
   retCode: number;
   retMsg: string;
   result: {
@@ -72,7 +72,7 @@ interface ApiResponse<T> {
 // 分页响应结构 (来自 pageResultSimplePoolInfo.ts)
 // ============================================
 
-interface PaginatedResult<T> {
+export interface PaginatedResult<T> {
   total: number;
   pageNum: number;
   pageSize: number;
@@ -122,7 +122,7 @@ interface ApiPoolRewardItem {
   rewardType?: number;
 }
 
-interface ApiSimplePoolInfo {
+export interface ApiSimplePoolInfo {
   poolAddress: string;
   mintA: ApiMintWithPrice;
   mintB: ApiMintWithPrice;
@@ -190,7 +190,7 @@ interface ApiOverviewResponse extends ApiResponse<ApiOverviewGlobalDTO> {}
 // 代币列表类型 (来自 mintItem.ts, pageResultMintItem.ts)
 // ============================================
 
-interface ApiMintItem {
+export interface ApiMintItem {
   address: string;
   logoURI: string;
   symbol: string;
@@ -216,7 +216,7 @@ interface ApiTokensResponse extends ApiResponse<PaginatedResult<ApiMintItem>> {}
 // K线类型 (来自 kline.ts)
 // ============================================
 
-interface ApiKlineData {
+export interface ApiKlineData {
   t: string | number;  // 时间戳（毫秒）
   s: string;           // address
   c: string;           // 收盘价
@@ -421,7 +421,7 @@ function transformReward(r: ApiPoolRewardItem): PoolReward {
   };
 }
 
-function transformPool(apiPool: ApiSimplePoolInfo): Pool {
+export function transformPool(apiPool: ApiSimplePoolInfo): Pool {
   const mintA = apiPool.mintA?.mintInfo || {};
   const mintB = apiPool.mintB?.mintInfo || {};
 
@@ -475,7 +475,7 @@ function transformPool(apiPool: ApiSimplePoolInfo): Pool {
   };
 }
 
-function transformToken(apiToken: ApiMintItem): Token {
+export function transformToken(apiToken: ApiMintItem): Token {
   return {
     mint: apiToken.address,
     symbol: apiToken.symbol,
@@ -504,7 +504,7 @@ function transformOverview(data: ApiOverviewGlobalDTO): GlobalOverview {
   };
 }
 
-function transformKline(apiKline: ApiKlineData): Kline {
+export function transformKline(apiKline: ApiKlineData): Kline {
   return {
     timestamp: typeof apiKline.t === 'string' ? parseInt(apiKline.t, 10) : apiKline.t,
     open: parseFloat(apiKline.o || '0'),
@@ -1152,7 +1152,7 @@ export async function submitRewardOrder(
 // See apps/web/src/api/ky.ts:206-242 handleRouterResponseData for reference.
 // ============================================
 
-interface RouterEnvelope<T> {
+export interface RouterEnvelope<T> {
   retCode?: number;
   ret_code?: number;
   retMsg?: string;

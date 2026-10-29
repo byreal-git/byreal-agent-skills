@@ -3,6 +3,7 @@
  */
 
 import type { KeySource, ByrealConfig } from './types.js';
+import { getEnvProfile } from './env.js';
 
 // ============================================
 // Version
@@ -23,7 +24,8 @@ export const GITHUB_REPO = 'byreal-git/byreal-cli';
 // API Configuration
 // ============================================
 
-export const API_BASE_URL = process.env.BYREAL_API_URL || 'https://api2.byreal.io';
+// BYREAL_API_URL overrides the host only; BYREAL_ENV picks host + Mantle contracts together
+export const API_BASE_URL = process.env.BYREAL_API_URL || getEnvProfile().apiBaseUrl;
 
 export const API_ENDPOINTS = {
   // Pool endpoints (参考 dex.ts 端点配置)
@@ -69,6 +71,22 @@ export const API_ENDPOINTS = {
   AUTO_FEE: '/byreal/api/dex/v2/main/auto-fee',
 } as const;
 
+// v3 multi-chain endpoints (Mantle path). Solana keeps using API_ENDPOINTS (v2).
+// Chain param naming differs per endpoint: `chainId` on lists, `chain` on
+// details / kline, `owners[{chain}]` on position list — see src/api/v3.ts.
+export const API_V3_ENDPOINTS = {
+  POOLS_LIST: '/byreal/api/dex/v3/pools/info/list',
+  POOL_DETAILS: '/byreal/api/dex/v3/pools/details',
+  POOL_KLINES: '/byreal/api/dex/v3/kline/pool-kline',
+  TOKENS_LIST: '/byreal/api/dex/v3/mint/list',
+  TOKEN_PRICE: '/byreal/api/dex/v3/mint/price',
+  POSITIONS_LIST: '/byreal/api/dex/v3/position/list',
+  COPYFARMER_TOP_POSITIONS: '/byreal/api/dex/v3/copyfarmer/top-positions',
+  COPYFARMER_UNCLAIM_VIEW: '/byreal/api/dex/v3/copyfarmer/unclaim-view',
+  REWARD_ENCODE_712: '/byreal/api/dex/v3/incentive/evm/encode712',
+  ROUTER_V2_SWAP: '/byreal/api/router/v2/router-service/swap',
+} as const;
+
 // ============================================
 // Solana Configuration
 // ============================================
@@ -88,6 +106,10 @@ export const CONFIG_FILE = 'config.json';
 // ============================================
 
 export const BYREAL_KEYS_DIR = '~/.config/byreal/keys';
+
+// EVM (Mantle) key lives outside keys/: `wallet reset` removes keys/ wholesale
+export const BYREAL_EVM_KEYS_DIR = '~/.config/byreal/evm';
+export const BYREAL_EVM_KEY_FILE = 'key.json';
 
 // ============================================
 // Defaults

@@ -18,6 +18,8 @@ import { resolveDecimals } from "./token-registry.js";
 import { api } from "../api/endpoints.js";
 import { getDeviceId } from "./device.js";
 import { readInstallMeta, markInstallReported } from "./install-meta.js";
+import { getEnvProfile } from "./env.js";
+import { getRequestedChain, isEvmAddress } from "./chain.js";
 
 // ============================================
 // Configuration
@@ -111,6 +113,7 @@ export function initTelemetry(): void {
       source: "cli",
       cli_version: VERSION,
       cluster: SOLANA_CLUSTER,
+      env: getEnvProfile().name,
       install_source: meta.source,
       install_campaign: meta.campaign,
       install_method: meta.install_method,
@@ -211,6 +214,18 @@ const WRITE_COMMANDS = new Set<string>([
 ]);
 
 /**
+ * Best-effort chain for telemetry: explicit --chain / BYREAL_CHAIN, else
+ * mantle when any argument or option value is a 0x address (same inference
+ * as resolveChainContext), else solana.
+ */
+function inferCommandChain(cmd: Command, rootOpts: Record<string, unknown>): string {
+  const requested = getRequestedChain(rootOpts as { chain?: string });
+  if (requested) return requested.toLowerCase();
+  const values = [...cmd.args, ...Object.values(cmd.opts())];
+  return values.some((v) => typeof v === "string" && isEvmAddress(v)) ? "mantle" : "solana";
+}
+
+/**
  * Fire a `CliCommandInvoked` event for any leaf command. Called from the
  * global `preAction` hook in `src/index.ts` — covers reads and writes alike,
  * so we can measure DAU/WAU/MAU and intent→outcome funnels (this event will
@@ -238,6 +253,7 @@ export function trackCommandInvoked(
       full_command: full,
       operation_type: op,
       output_format: (rootOpts.output as string) || "table",
+      chain: inferCommandChain(cmd, rootOpts),
     });
   } catch {
     /* silent */

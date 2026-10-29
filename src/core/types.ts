@@ -12,6 +12,8 @@ export interface GlobalOptions {
   output: OutputFormat;
   debug: boolean;
   nonInteractive?: boolean;
+  /** Target chain (solana | mantle); unset = solana unless inferred from 0x addresses */
+  chain?: string;
 }
 
 // ============================================
@@ -271,6 +273,10 @@ export interface ByrealConfig {
   rpc_url: string;
   cluster: string;
   defaults: ByrealDefaults;
+  /** Mantle (EVM) private key file */
+  evm_keypair_path?: string;
+  /** Mantle RPC override (default: the EVM SDK deployment RPC) */
+  mantle_rpc_url?: string;
 }
 
 // ============================================

@@ -22,7 +22,7 @@
     "test": "vitest",
     "test:run": "vitest run",
     "clean": "rm -rf dist",
-    "prepublishOnly": "npm run build",
+    "prepublishOnly": "node scripts/check-no-local-deps.mjs && npm run build",
     "postversion": "npm publish && git push && git push --tags"
   },
   "keywords": [
@@ -47,6 +47,7 @@
     "skills/"
   ],
   "devDependencies": {
+    "@byreal-io/byreal-evm-clmm-sdk": "file:../byreal-evm-clmm-sdk",
     "@coral-xyz/anchor": "0.31.1",
     "@solana/buffer-layout": "4.0.1",
     "@solana/spl-memo": "0.2.5",
@@ -68,6 +69,7 @@
     "prettier": "3.8.1",
     "tsx": "4.21.0",
     "typescript": "5.9.3",
+    "viem": "2.55.5",
     "vitest": "2.1.9"
   },
   "dependencies": {

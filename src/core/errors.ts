@@ -43,6 +43,15 @@ export const ErrorCodes = {
   TRANSACTION_TIMEOUT: 'TRANSACTION_TIMEOUT',
   SDK_ERROR: 'SDK_ERROR',
   UNKNOWN_ERROR: 'UNKNOWN_ERROR',
+
+  // Multi-chain errors
+  INVALID_CHAIN: 'INVALID_CHAIN',
+  CHAIN_MISMATCH: 'CHAIN_MISMATCH',
+  CHAIN_NOT_AVAILABLE: 'CHAIN_NOT_AVAILABLE',
+  UNSUPPORTED_ON_CHAIN: 'UNSUPPORTED_ON_CHAIN',
+  EVM_TX_REVERTED: 'EVM_TX_REVERTED',
+  EVM_RECEIPT_TIMEOUT: 'EVM_RECEIPT_TIMEOUT',
+  INSUFFICIENT_GAS_BALANCE: 'INSUFFICIENT_GAS_BALANCE',
 } as const;
 
 export type ErrorCode = typeof ErrorCodes[keyof typeof ErrorCodes];
@@ -353,6 +362,64 @@ export function positionNotFoundError(nftMint: string): ByrealError {
         command: 'byreal-cli positions list -o json',
       },
     ],
+    retryable: false,
+  });
+}
+
+// ============================================
+// Multi-chain Error Factories
+// ============================================
+
+export function invalidChainError(value: string): ByrealError {
+  return new ByrealError({
+    code: ErrorCodes.INVALID_CHAIN,
+    type: 'VALIDATION',
+    message: `Unknown chain "${value}". Supported chains: solana, mantle`,
+    details: { chain: value },
+    retryable: false,
+  });
+}
+
+export function chainMismatchError(chain: string, address: string): ByrealError {
+  const expected = chain === 'mantle' ? 'a 0x-prefixed EVM address' : 'a base58 Solana address';
+  return new ByrealError({
+    code: ErrorCodes.CHAIN_MISMATCH,
+    type: 'VALIDATION',
+    message: `Address ${address} does not belong to chain "${chain}" (expected ${expected})`,
+    details: { chain, address },
+    suggestions: [
+      {
+        action: 'fix',
+        description: 'Pass --chain matching the address format, or use an address from the selected chain',
+      },
+    ],
+    retryable: false,
+  });
+}
+
+export function chainNotAvailableError(chain: string, env: string): ByrealError {
+  return new ByrealError({
+    code: ErrorCodes.CHAIN_NOT_AVAILABLE,
+    type: 'BUSINESS',
+    message: `Chain "${chain}" is not available in environment "${env}" (contracts not deployed yet)`,
+    details: { chain, env },
+    suggestions: [
+      {
+        action: 'env',
+        description: 'Use the test environment for Mantle development (Mantle mainnet test contracts)',
+        command: `BYREAL_ENV=perf byreal-cli --chain ${chain} pools list`,
+      },
+    ],
+    retryable: false,
+  });
+}
+
+export function unsupportedOnChainError(feature: string, chain: string, hint?: string): ByrealError {
+  return new ByrealError({
+    code: ErrorCodes.UNSUPPORTED_ON_CHAIN,
+    type: 'BUSINESS',
+    message: `${feature} is not supported on ${chain}${hint ? `. ${hint}` : ''}`,
+    details: { feature, chain },
     retryable: false,
   });
 }
