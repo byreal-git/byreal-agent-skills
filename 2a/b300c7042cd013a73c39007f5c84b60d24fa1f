@@ -1,0 +1,23 @@
+.github/workflows/release-realclaw.yml
+  s_5e2d4684c18c81::t_5c7eca44a586ad 1,7-14,18,22,24-26,28,30-32,34,36,38-42,44-47,49-52,54,56,59-70,72,76
+package.json
+  s_5e2d4684c18c81::t_a47f2742f2af10 13,18,26-27
+scripts/release.mjs
+  s_5e2d4684c18c81::t_139797ad7d2054 1-69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.2-bit.2+419f699",
+  "base_commit_sha": "2ab300c7042cd013a73c39007f5c84b60d24fa1f",
+  "prompts": {},
+  "sessions": {
+    "s_5e2d4684c18c81": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c0c4-b21d-70e2-b89d-ae153af5c0a1",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "er.wang <er.wang@lunarax.io>"
+    }
+  }
+}
