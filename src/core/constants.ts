@@ -23,7 +23,7 @@ export const GITHUB_REPO = 'byreal-git/byreal-cli';
 // API Configuration
 // ============================================
 
-export const API_BASE_URL = process.env.BYREAL_API_URL || 'https://api2.byreal.io';
+export const API_BASE_URL = process.env.BYREAL_API_URL || 'https://api.byreal.io';
 
 export const API_ENDPOINTS = {
   // Pool endpoints (参考 dex.ts 端点配置)

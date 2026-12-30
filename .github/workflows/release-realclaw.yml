@@ -1,0 +1,78 @@
+name: Release Realclaw
+
+on:
+  push:
+    tags:
+      - 'realclaw-v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-realclaw-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.repository == 'byreal-git/byreal-agent-skills'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+          package-manager-cache: false
+
+      - name: Check npm supports trusted publishing
+        run: |
+          node -e "const {execFileSync}=require('node:child_process');const [major,minor,patch]=execFileSync('npm',['--version'],{encoding:'utf8'}).trim().split('.').map(Number);if(major<11||(major===11&&(minor<5||(minor===5&&patch<1))))throw new Error('npm >=11.5.1 required')"
+
+      - name: Validate package, version tag and source branch
+        id: release
+        env:
+          EXPECTED_PACKAGE: '@byreal-io/byreal-cli-realclaw'
+        run: node scripts/release.mjs check
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run test:run --if-present
+      - run: npm run prepublishOnly
+
+      - name: Verify CLI version
+        env:
+          BYREAL_TELEMETRY: '0'
+        run: test "$(node dist/index.cjs --version)" = "$(node -p "require('./package.json').version")"
+
+      - name: Pack verified npm artifact
+        run: |
+          PACK_FILE="$(npm pack --ignore-scripts --silent)"
+          echo "PACK_FILE=$PACK_FILE" >> "$GITHUB_ENV"
+
+      - name: Upload package for inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: realclaw-package-${{ github.ref_name }}
+          path: ${{ env.PACK_FILE }}
+
+      - name: Publish to npm using OIDC
+        if: steps.release.outputs.dry_run == 'false'
+        env:
+          NPM_TAG: ${{ steps.release.outputs.npm_tag }}
+        run: npm publish "$PACK_FILE" --ignore-scripts --access public --provenance --tag "$NPM_TAG"
+
+      - name: Create GitHub Release
+        if: steps.release.outputs.dry_run == 'false'
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          prerelease: ${{ steps.release.outputs.npm_tag == 'beta' }}
+          files: |
+            ${{ env.PACK_FILE }}

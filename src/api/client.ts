@@ -8,6 +8,7 @@ import { networkError, apiError } from "../core/errors.js";
 import type { Result } from "../core/types.js";
 import { ok, err } from "../core/types.js";
 import type { ByrealError } from "../core/errors.js";
+import { getRequestDeviceId } from "../core/device.js";
 
 // ============================================
 // Client Configuration
@@ -23,6 +24,7 @@ const client = ky.create({
   hooks: {
     beforeRequest: [
       (request) => {
+        request.headers.set("byreal-device-id", getRequestDeviceId());
         if (process.env.DEBUG) {
           console.error(`[DEBUG] ${request.method} ${request.url}`);
         }

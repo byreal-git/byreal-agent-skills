@@ -1,5 +1,5 @@
 /**
- * Anonymous device identity for telemetry.
+ * Anonymous device identity for telemetry and API requests.
  *
  * Generates and persists a UUID v4 at `~/.config/byreal/device.json` on first
  * access. Used as the Sensors Analytics `distinct_id` so that events can be
@@ -15,6 +15,7 @@ import * as path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { CONFIG_DIR, FILE_PERMISSIONS } from './constants.js';
 import { expandTilde, ensureConfigDir, setFilePermissions } from '../auth/security.js';
+import { formatDeviceHeader } from './device-header.js';
 
 const DEVICE_FILE = 'device.json';
 
@@ -24,6 +25,7 @@ interface DeviceRecord {
 }
 
 let cached: string | null = null;
+let cachedHeader: string | null = null;
 
 function getDevicePath(): string {
   return path.join(expandTilde(CONFIG_DIR), DEVICE_FILE);
@@ -67,4 +69,9 @@ export function getDeviceId(): string {
 
   cached = record.device_id;
   return cached;
+}
+
+/** Stable API header derived from the persisted telemetry identity. */
+export function getRequestDeviceId(): string {
+  return cachedHeader ??= formatDeviceHeader(getDeviceId());
 }
