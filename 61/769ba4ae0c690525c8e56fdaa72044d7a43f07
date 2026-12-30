@@ -1,0 +1,49 @@
+src/core/constants.ts
+  s_5e2d4684c18c81::t_ee87e5c8b06845 26
+.github/workflows/release-realclaw.yml
+  s_5e2d4684c18c81::t_eb2252d6f1f3b9 1-78
+package.json
+  s_5e2d4684c18c81::t_ee87e5c8b06845 18,26-27,51
+  s_0763c8f0c42467::t_b98e948ccd86ef 13
+src/core/device.ts
+  s_5e2d4684c18c81::t_ee87e5c8b06845 2,18,28,73-76
+  s_5e2d4684c18c81::t_73c75501045ac7 77
+scripts/release.mjs
+  s_5e2d4684c18c81::t_68a0a3f3915f9e 4-11
+  s_5e2d4684c18c81::t_67d4b8609645a9 1-3
+  s_5e2d4684c18c81::t_d2493a05a74d69 12-14
+  s_0763c8f0c42467::t_73209a2b2ac3af 15-69
+src/api/client.ts
+  s_5e2d4684c18c81::t_ee87e5c8b06845 11
+  s_5e2d4684c18c81::t_dadf8908e4d046 27
+.github/workflows/release.yml
+  s_5e2d4684c18c81::t_0033c9a7445469 1,7-14,18,22,24-26,28,30-32,34,36,38-42,44-47,49-52,54,56,59-73,75-76,81,85
+src/core/device-header.ts
+  s_5e2d4684c18c81::t_ee87e5c8b06845 1-11
+package-lock.json
+  s_5e2d4684c18c81::t_09597ab6484456 16,48,58,80,100,118,143,153,163,173,180,187,849,865,1228,1241,1257,1274,1287,1302,1316,1332,1349,1366,1402,1418,1434,1458,1474,1491,1511,1521,1531,1541,1561,1585,1595,1602,1748,1828,1835,1856,1870,1880,1890,1897,1909,1919,1940,1950,1975,1985,2020,2050,2109,2126,2193,2233,2240,2485,2502,2532,2539,2560,2669,2679,2777,2787,2814,2821,2862,2922,2966,2999,3020,3083,3277,3301,3311,3333,3408,3415,3466,3488-3489,3539,3546,3553,4060,4074,4091,4106,4695,4702,4756
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.2-bit.2+419f699",
+  "base_commit_sha": "61769ba4ae0c690525c8e56fdaa72044d7a43f07",
+  "prompts": {},
+  "sessions": {
+    "s_0763c8f0c42467": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c1bf-4a93-7873-86bf-eea0ad94eade",
+        "model": "unknown"
+      },
+      "human_author": "er.wang <er.wang@lunarax.io>"
+    },
+    "s_5e2d4684c18c81": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c0c4-b21d-70e2-b89d-ae153af5c0a1",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "er.wang <er.wang@lunarax.io>"
+    }
+  }
+}
