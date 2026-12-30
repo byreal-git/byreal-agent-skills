@@ -1,0 +1,21 @@
+package.json
+  s_5e2d4684c18c81::t_b77459018c8422 3
+package-lock.json
+  s_5e2d4684c18c81::t_b89c53996afdff 3,10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.2-bit.2+419f699",
+  "base_commit_sha": "0c3df7cba9dfb8cf04832d723ced5da2744d1ec0",
+  "prompts": {},
+  "sessions": {
+    "s_5e2d4684c18c81": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c0c4-b21d-70e2-b89d-ae153af5c0a1",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "er.wang <er.wang@lunarax.io>"
+    }
+  }
+}
