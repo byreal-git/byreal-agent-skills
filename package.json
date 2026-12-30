@@ -10,12 +10,12 @@
   "homepage": "https://github.com/byreal-git/byreal-agent-skills",
   "repository": {
     "type": "git",
-    "url": "https://github.com/byreal-git/byreal-agent-skills.git"
+    "url": "git+https://github.com/byreal-git/byreal-agent-skills.git"
   },
   "scripts": {
     "build": "node scripts/build.mjs",
     "dev": "tsx src/index.ts",
-    "start": "node dist/index.js",
+    "start": "node dist/index.cjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src --ext .ts",
     "lint:fix": "eslint src --ext .ts --fix",
@@ -23,8 +23,8 @@
     "test:run": "vitest run",
     "clean": "rm -rf dist",
     "prepublishOnly": "npm run build",
-    "release:stable": "npm version patch && npm publish && git push && git push --tags",
-    "release:beta": "npm version prerelease --preid=beta && npm publish --tag beta && git push && git push --tags"
+    "release:stable": "node scripts/release.mjs stable",
+    "release:beta": "node scripts/release.mjs beta"
   },
   "keywords": [
     "byreal",
