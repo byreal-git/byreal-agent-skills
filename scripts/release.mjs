@@ -1,14 +1,14 @@
 import { appendFileSync, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 
-const targets = {
-  '@byreal-io/byreal-cli': { repository: 'byreal-git/byreal-agent-skills', branch: 'main', prefix: 'v' },
-  '@byreal-io/byreal-cli-realclaw': { repository: 'byreal-git/byreal-agent-skills', branch: 'openclaw', prefix: 'realclaw-v' },
-  '@byreal-io/byreal-sdk': { repository: 'byreal-git/byreal-sdk', branch: 'main', prefix: 'v' },
+const target = {
+  package: '@byreal-io/byreal-cli-realclaw',
+  repository: 'byreal-git/byreal-agent-skills',
+  branch: 'openclaw',
+  prefix: 'realclaw-v',
 };
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-const target = targets[pkg.name];
-if (!target) throw new Error(`Unsupported release package: ${pkg.name}`);
+if (pkg.name !== target.package) throw new Error(`Expected ${target.package}, got ${pkg.name}`);
 
 function run(command, args, capture = false) {
   const result = spawnSync(command, args, { encoding: 'utf8', stdio: capture ? 'pipe' : 'inherit' });
