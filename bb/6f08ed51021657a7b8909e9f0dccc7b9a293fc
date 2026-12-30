@@ -1,0 +1,19 @@
+scripts/release.mjs
+  s_5e2d4684c18c81::t_fda39ffa5eff9b 4-8,11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.2-bit.2+419f699",
+  "base_commit_sha": "bb6f08ed51021657a7b8909e9f0dccc7b9a293fc",
+  "prompts": {},
+  "sessions": {
+    "s_5e2d4684c18c81": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c0c4-b21d-70e2-b89d-ae153af5c0a1",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "er.wang <er.wang@lunarax.io>"
+    }
+  }
+}
