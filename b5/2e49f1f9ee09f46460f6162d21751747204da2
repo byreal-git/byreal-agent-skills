@@ -1,0 +1,22 @@
+tests/core/transaction.test.ts
+  s_d293f7e7e70971::t_d4236f7e4d5697 1-92
+src/core/transaction.ts
+  s_d293f7e7e70971::t_1f760d8c6b1cee 15-16
+  s_d293f7e7e70971::t_8ef5c4dc4fe2b6 69-71,73,75-84,86-103
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.2-bit.2+419f699",
+  "base_commit_sha": "b52e49f1f9ee09f46460f6162d21751747204da2",
+  "prompts": {},
+  "sessions": {
+    "s_d293f7e7e70971": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3adca106-5ff2-4b1b-90f9-730796a1c171",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "er.wang <er.wang@lunarax.io>"
+    }
+  }
+}
